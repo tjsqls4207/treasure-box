@@ -215,7 +215,12 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const baseUrl = () => location.href.split(/[?#]/)[0];
 const pageUrl = id => baseUrl() + '?p=' + encodeURIComponent(id);
 // QR·링크(?p=...)로 들어온 학생은 그 페이지에만 머물러요
-const LOCK = new URLSearchParams(location.search).get('p');
+// 관리 화면에 한 번 로그인한 브라우저(선생님)는 잠기지 않아요
+const TEACHER_KEY = 'treasure-teacher';
+const PAGE_PARAM = new URLSearchParams(location.search).get('p');
+const IS_TEACHER = (() => { try { return localStorage.getItem(TEACHER_KEY) === '1'; } catch (e) { return false; } })();
+const LOCK = PAGE_PARAM && !IS_TEACHER ? PAGE_PARAM : null;
+if (PAGE_PARAM && IS_TEACHER) history.replaceState(null, '', baseUrl() + '#p-' + encodeURIComponent(PAGE_PARAM));
 let loaded = false;
 
 let data = {sites: [], pages: []};
@@ -454,6 +459,7 @@ $('#loginForm').addEventListener('submit', async e => {
       sheetInfo = j.sheet || null;
     }
     pw = v;
+    try { localStorage.setItem(TEACHER_KEY, '1'); } catch (e) {}
     $('#pwIn').value = '';
     $('#loginMsg').textContent = '';
     setStatus('');
