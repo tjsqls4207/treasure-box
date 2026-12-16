@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>선빈쌤의 보물함</title>
+<meta name="claude:search" content="수업에서 쓰는 웹사이트들을 반·수업별 페이지로 묶어 나눠 주는 링크 모음 사이트. 메인 화면에는 페이지 카드와 각 페이지의 QR코드가 보이고, 페이지에 들어가면 올려 둔 사이트 카드를 눌러 쓴다. 관리 화면에서 사이트를 추가·수정하고 페이지에 올리거나 내린다. 연한 하늘색 파스텔 톤. 링크트리나 북마크 모음과 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:light;--bg:#fdfefe;--band:#cfeafb;--card:#fff;--line:#9fd2f2;--ink:#1d3a52;--title:#1f4f78;--soft:#5f7f96;--acc:#2c84cb;--accbg:#dcf0fc;--warn:#d2464b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) linear-gradient(#e6f2fb 1px,transparent 1px) 0 0/100% 28px;color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.nm{font-family:Gaegu,"Gowun Dodum",cursive;font-weight:700;color:var(--title)}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.btn{border:0;border-radius:10px;padding:10px 18px;min-height:44px;background:var(--acc);color:#fff;font-size:17px}
+.btn.ghost{background:var(--card);color:var(--acc);border:2px solid var(--line)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.preview{background:#fff4c2;color:#5a4700;font-size:14px;text-align:center;padding:8px 16px}
+header{background-color:var(--band);background-image:linear-gradient(#b9dff6 1px,transparent 1px),linear-gradient(90deg,#b9dff6 1px,transparent 1px);background-size:22px 22px;padding:40px 0 34px;border-bottom:2px solid var(--line)}
+header .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(44px,7vw,64px);line-height:1;margin:0}
+h1 a{color:inherit;text-decoration:none}
+.by{margin:8px 0 0;color:var(--soft);font-size:17px}
+</style>
+<div class="preview" id="previewBar" hidden>미리보기 모드 · 아직 구글 시트와 연결 전이라 이 브라우저에만 저장돼요 · 관리 비밀번호 0000</div>
+<header>
+  <div class="wrap">
+    <div>
+      <h1><a href="#" id="home">선빈쌤의 보물함</a></h1>
+      <p class="by">made by 선빈쌤</p>
+    </div>
+    <button class="btn" id="mainQr">QR코드 크게 보기</button>
+  </div>
+</header>
+
+<style>
+main{padding:26px 0 60px}
+.pgtitle{font-size:38px;line-height:1.1;margin:0 0 16px}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+.search{flex:1 1 260px;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;min-height:46px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.grid.pages{grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.card{position:relative;background:var(--card);border:2px solid var(--line);border-radius:8px;box-shadow:4px 4px 0 var(--line);transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+.go{display:flex;flex-direction:column;gap:6px;padding:22px 20px 20px;color:inherit;text-decoration:none;height:100%}
+.nm{font-size:28px;line-height:1.1}
+.ds{color:var(--soft);font-size:15px}
+.pcard{display:flex;align-items:center}
+.pcard .go{flex:1;justify-content:center}
+.pcard .nm{font-size:34px}
+.qrmini{flex:none;margin:14px;border:2px dashed var(--line);background:#fff;border-radius:8px;padding:10px 10px 6px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#2c84cb;font-size:13px}
+.qrmini img,.qrmini canvas{display:block;width:120px;height:120px}
+.empty{grid-column:1/-1;text-align:center;color:var(--soft);padding:60px 0;font-size:18px}
+footer{text-align:center;padding:0 0 40px}
+footer a{color:var(--soft);font-size:14px}
+</style>
+<main id="student">
+  <div class="wrap">
+    <h2 class="pgtitle" id="pageTitle" hidden></h2>
+    <div class="tools" id="tools">
+      <input class="search" id="search" type="search" placeholder="사이트 이름으로 찾기" aria-label="사이트 검색">
+    </div>
+    <div class="grid" id="grid"><p class="empty">불러오는 중…</p></div>
+  </div>
+</main>
+
+<style>
+.panel{max-width:860px;margin:0 auto;padding:30px 20px 60px}
+.box{background:var(--card);border:2px solid var(--line);border-radius:8px;box-shadow:4px 4px 0 var(--line);padding:22px;margin-bottom:24px}
+.box h2{margin:0 0 14px;font-size:32px;line-height:1.1}
+.help{color:var(--soft);font-size:15px;margin:-6px 0 14px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:18px}
+.status{color:var(--soft);font-size:14px}.status.bad{color:var(--warn)}
+label{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+.in{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;min-height:46px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.list{list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.info{flex:1 1 200px}
+.info b{display:block;font-family:Gaegu,cursive;font-weight:700;font-size:25px;line-height:1.15;color:var(--title)}
+.info small{color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.sm{border:2px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:44px;padding:6px 10px;font-size:15px;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.sm.vis{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
+.sm.del{color:var(--warn)}
+.sm.sure{background:var(--warn);border-color:var(--warn);color:#fff}
+.sm.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.pins{flex:1 0 100%;display:flex;gap:8px;flex-wrap:wrap}
+.grow{flex:1 1 180px}
+.msg{color:var(--warn);font-size:14px;min-height:20px;margin-top:10px}
+.msg.ok{color:var(--acc)}
+.sub{font-family:Gaegu,cursive;font-weight:700;font-size:25px;line-height:1.1;color:var(--title);margin:26px 0 8px}
+.conn{margin:0 0 12px;font-size:15px}
+.conn small{display:block;color:var(--soft);font-size:12px;overflow-wrap:anywhere;margin-top:4px}
+.pg{border:2px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px;background:var(--bg)}
+.pgtop{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;justify-content:space-between}
+.pgname{flex:1 1 200px}
+.pgname .in{background:var(--card);font-family:Gaegu,cursive;font-weight:700;font-size:26px;color:var(--title)}
+.pgname small{display:block;color:var(--soft);font-size:14px;margin-top:6px}
+.pinned{margin-top:12px;background:var(--card);border-radius:12px;padding:12px 14px;display:flex;gap:8px;flex-wrap:wrap;color:var(--soft);font-size:15px}
+.pchip{display:inline-flex;align-items:center;gap:6px;background:var(--accbg);color:var(--ink);border-radius:999px;padding:4px 6px 4px 14px}
+.pchip button{border:0;background:var(--card);color:var(--warn);border-radius:999px;min-height:34px;padding:4px 10px;font-size:14px}
+</style>
+<section id="login" class="panel" hidden>
+  <form class="box" id="loginForm" style="max-width:420px;margin:40px auto">
+    <h2>관리 화면</h2>
+    <label for="pwIn">관리 비밀번호</label>
+    <input class="in" id="pwIn" type="password" autocomplete="current-password" required>
+    <div class="acts"><button class="btn" type="submit">들어가기</button><a class="btn ghost" href="#" style="text-decoration:none;display:inline-flex;align-items:center">학생 화면으로</a></div>
+    <p class="msg" id="loginMsg"></p>
+  </form>
+</section>
+
+<section id="admin" class="panel" hidden>
+  <div class="bar">
+    <span class="status" id="status"></span>
+    <a class="btn ghost" href="#" style="text-decoration:none;display:inline-flex;align-items:center">학생 화면 보기</a>
+  </div>
+
+  <div class="box">
+    <h2>내 페이지</h2>
+    <p class="help">반·수업·행사마다 페이지를 만들어 링크 하나로 나눠 주세요. 학생들은 그 페이지에 올린 사이트만 보게 돼요. 사이트를 올리고 내려도 링크는 그대로예요.</p>
+    <div id="pageList"></div>
+    <form class="acts" id="pageForm" style="margin:0">
+      <input class="in grow" id="pageIn" placeholder="새 페이지 이름" aria-label="새 페이지 이름" required>
+      <button class="btn" type="submit">+ 새 페이지</button>
+    </form>
+  </div>
+
+  <div class="box">
+    <div class="bar" style="margin-bottom:6px"><h2 style="margin:0">사이트</h2><button class="btn" id="addBtn">+ 사이트 추가</button></div>
+    <form id="siteForm" hidden>
+      <h2 id="formTitle" style="font-size:21px;margin:14px 0 0">사이트 추가</h2>
+      <label for="fName">사이트 이름 (필수)</label>
+      <input class="in" id="fName" required>
+      <label for="fUrl">사이트 링크 (필수, https:// 로 시작)</label>
+      <input class="in" id="fUrl" type="url" inputmode="url" required>
+      <label for="fDesc">한 줄 설명</label>
+      <input class="in" id="fDesc" maxlength="80">
+      <div class="acts"><button class="btn" type="submit">저장</button><button class="btn ghost" type="button" id="cancelBtn">취소</button></div>
+      <p class="msg" id="formMsg"></p>
+    </form>
+    <ul class="list" id="siteList"></ul>
+  </div>
+
+  <div class="box">
+    <h2>설정</h2>
+    <h3 class="sub" style="margin-top:0">구글 시트 연결</h3>
+    <p class="conn" id="connInfo"></p>
+    <div class="acts" style="margin:0">
+      <a class="sm main" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>구글 시트 열기</a>
+      <button class="sm" id="recheck">연결 다시 확인</button>
+    </div>
+    <p class="help" style="margin:12px 0 0">사이트 이름·링크·설명은 구글 시트에서 직접 고쳐도 돼요. 고친 뒤 「연결 다시 확인」을 누르면 이 화면에 바로 반영돼요.</p>
+
+    <h3 class="sub">비밀번호 바꾸기</h3>
+    <form id="pwForm">
+      <label for="pwOld">지금 비밀번호</label>
+      <input class="in" id="pwOld" type="password" autocomplete="current-password" required>
+      <label for="pwNew">새 비밀번호 (4글자 이상)</label>
+      <input class="in" id="pwNew" type="password" autocomplete="new-password" required>
+      <label for="pwNew2">새 비밀번호 한 번 더</label>
+      <input class="in" id="pwNew2" type="password" autocomplete="new-password" required>
+      <div class="acts"><button class="btn" type="submit">비밀번호 바꾸기</button></div>
+      <p class="msg" id="pwMsg"></p>
+    </form>
+  </div>
+</section>
+
+<footer id="foot"><a href="#admin">관리</a></footer>
+
+<style>
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,30,45,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+.sheet{background:#fff;color:#163247;border:3px solid var(--line);border-radius:10px;padding:28px;text-align:center;max-width:94vw;max-height:94vh;overflow:auto}
+.sheet h2{font-size:clamp(34px,5vw,56px);line-height:1.05;margin:0 0 16px}
+#qrBox{display:flex;justify-content:center}
+#qrBox img,#qrBox canvas{max-width:100%;height:auto}
+.url{color:#587a92;font-size:15px;margin:14px 0 18px;overflow-wrap:anywhere}
+</style>
+<div class="modal" id="qrModal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+    <h2 id="qrTitle"></h2>
+    <div id="qrBox"></div>
+    <p class="url" id="qrUrl"></p>
+    <div class="acts" style="justify-content:center;margin:0">
+      <button class="btn ghost" id="qrCopy">링크 복사</button>
+      <button class="btn" id="qrClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+// ▼ 구글 Apps Script 웹 앱 주소를 따옴표 안에 붙여 넣으세요. (비워 두면 미리보기 모드)
+const API_URL = 'https://script.google.com/macros/s/AKfycbxbxdstieWrxCJr-A_ZOc34htyn6pnUQtTeEkvHrRKhVD53l1PK2TIm6ACbbTBrk7Uiow/exec';
+
+const PREVIEW = !API_URL;
+const PREVIEW_PW = '0000';
+const LS = 'sunbin-toolbox-preview';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const baseUrl = () => location.href.split('#')[0];
+const pageUrl = id => baseUrl() + '#p-' + id;
+
+let data = {sites: [], pages: []};
+let pw = '', query = '', editId = null, sureId = null, surePage = null, qrLink = '', sheetInfo = null, connErr = '';
+
+function setData(d) {
+  data = {
+    sites: (d.sites || []).map(s => ({id: s.id, name: s.name, url: s.url, desc: s.desc || '', order: s.order})),
+    pages: (d.pages || []).map(p => ({...p, sites: Array.isArray(p.sites) ? p.sites : String(p.sites || '').split(',').filter(Boolean)}))
+  };
+  const byOrder = (a, b) => Number(a.order) - Number(b.order);
+  data.sites.sort(byOrder); data.pages.sort(byOrder);
+}
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
+const saveLocal = d => { try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {} };
+const api = async body => (await fetch(API_URL, {method: 'POST', body: JSON.stringify(body)})).json();
+const curPageId = () => location.hash.startsWith('#p-') ? location.hash.slice(3) : null;
+const pageSites = p => data.sites.filter(s => p.sites.includes(s.id));
+const makeQR = (el, text, size) => {
+  el.innerHTML = '';
+  if (window.QRCode) new QRCode(el, {text, width: size, height: size, colorDark: '#0f2a3f', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M});
+  else el.textContent = 'QR코드를 만들지 못했어요.';
+};
+
+/* ---------- 학생 화면 ---------- */
+function renderStudent() {
+  const pid = curPageId();
+  const grid = $('#grid');
+
+  // 메인: 페이지 카드 + QR
+  if (!pid) {
+    $('#pageTitle').hidden = true;
+    $('#tools').hidden = true;
+    $('#mainQr').hidden = true;
+    grid.className = 'grid pages';
+    grid.innerHTML = data.pages.length ? data.pages.map(p => `
+      <article class="card pcard">
+        <a class="go" href="#p-${esc(p.id)}">
+          <span class="nm">${esc(p.name)}</span>
+          <span class="ds">사이트 ${pageSites(p).length}개</span>
+        </a>
+        <button class="qrmini" data-pqr="${esc(p.id)}" aria-label="${esc(p.name)} QR코드 크게 보기"><div data-mini="${esc(p.id)}"></div>크게 보기</button>
+      </article>`).join('') : '<p class="empty">아직 만든 페이지가 없어요.</p>';
+    grid.querySelectorAll('[data-mini]').forEach(el => makeQR(el, pageUrl(el.dataset.mini), 240));
+    return;
+  }
+
+  // 페이지: 올린 사이트 카드
+  const page = data.pages.find(p => p.id === pid);
+  grid.className = 'grid';
+  $('#pageTitle').hidden = !page;
+  $('#pageTitle').textContent = page ? page.name : '';
+  $('#tools').hidden = !page;
+  $('#mainQr').hidden = !page;
+  if (!page) { grid.innerHTML = '<p class="empty">이 페이지는 지금 열 수 없어요. 선생님께 새 링크를 받아 주세요.</p>'; return; }
+  const scope = pageSites(page);
+  const q = query.trim().toLowerCase();
+  const list = scope.filter(s => !q || (s.name + ' ' + s.desc).toLowerCase().includes(q));
+  grid.innerHTML = list.length ? list.map(s => `
+    <article class="card">
+      <a class="go" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">
+        <span class="nm">${esc(s.name)}</span>
+        ${s.desc ? `<span class="ds">${esc(s.desc)}</span>` : ''}
+      </a>
+    </article>`).join('')
+    : `<p class="empty">${scope.length ? '찾는 사이트가 없어요.' : '아직 올린 사이트가 없어요.'}</p>`;
+}
+
+/* ---------- QR ---------- */
+function showQR(title, url) {
+  qrLink = url;
+  $('#qrTitle').textContent = title;
+  $('#qrUrl').textContent = url;
+  $('#qrCopy').textContent = '링크 복사';
+  makeQR($('#qrBox'), url, Math.floor(Math.min(innerWidth * 0.8, innerHeight * 0.55, 640)));
+  $('#qrModal').hidden = false;
+  $('#qrClose').focus();
+}
+const closeQR = () => { $('#qrModal').hidden = true; };
+
+/* ---------- 관리 화면 ---------- */
+function setStatus(t, bad) { $('#status').textContent = t; $('#status').className = 'status' + (bad ? ' bad' : ''); }
+
+function renderAdmin() {
+  $('#pageList').innerHTML = data.pages.map(p => {
+    const pinned = pageSites(p);
+    return `
+    <div class="pg">
+      <div class="pgtop">
+        <div class="pgname">
+          <input class="in" data-prename="${esc(p.id)}" value="${esc(p.name)}" aria-label="페이지 이름">
+          <small>올린 사이트 ${pinned.length}개</small>
+        </div>
+        <div class="acts" style="margin:0">
+          <button class="sm main" data-pact="qr" data-id="${esc(p.id)}">링크 · QR</button>
+          <a class="sm" href="#p-${esc(p.id)}">학생 화면</a>
+          <button class="sm ${surePage === p.id ? 'sure' : 'del'}" data-pact="del" data-id="${esc(p.id)}">${surePage === p.id ? '정말 지울까요?' : '지우기'}</button>
+        </div>
+      </div>
+      <div class="pinned">${pinned.length ? pinned.map(s => `
+        <span class="pchip">${esc(s.name)}<button data-pact="unpin" data-id="${esc(p.id)}" data-site="${esc(s.id)}">내리기</button></span>`).join('')
+        : '아직 올린 사이트가 없어요. 아래 「사이트」에서 올리기 버튼으로 올려 보세요.'}</div>
+    </div>`;
+  }).join('');
+
+  $('#siteList').innerHTML = data.sites.length ? data.sites.map(s => `
+    <li class="row">
+      <div class="info"><b>${esc(s.name)}</b><small>${esc(s.url)}</small></div>
+      <a class="sm" href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener">열기</a>
+      <button class="sm" data-act="edit" data-id="${esc(s.id)}">수정</button>
+      <button class="sm ${sureId === s.id ? 'sure' : 'del'}" data-act="del" data-id="${esc(s.id)}">${sureId === s.id ? '정말 삭제?' : '삭제'}</button>
+      ${data.pages.length ? `<div class="pins">${data.pages.map(p => {
+        const on = p.sites.includes(s.id);
+        return `<button class="sm ${on ? 'vis' : ''}" data-act="pin" data-id="${esc(s.id)}" data-page="${esc(p.id)}">${on ? `「${esc(p.name)}」에서 내리기` : `「${esc(p.name)}」에 올리기`}</button>`;
+      }).join('')}</div>` : ''}
+    </li>`).join('') : '<li class="row" style="color:var(--soft)">아직 등록된 사이트가 없어요. ‘+ 사이트 추가’를 눌러 주세요.</li>';
+  renderSettings();
+}
+
+function renderSettings() {
+  const info = $('#connInfo'), link = $('#sheetLink');
+  link.hidden = true;
+  if (PREVIEW) { info.textContent = '미리보기 모드예요. 아직 구글 시트와 연결되지 않았어요.'; return; }
+  if (sheetInfo) {
+    info.innerHTML = `연결됨 ✓ 「${esc(sheetInfo.name)}」 시트에 저장되고 있어요.<small>연결 주소: ${esc(API_URL)}</small>`;
+    link.href = safeUrl(sheetInfo.url) || '#';
+    link.hidden = !safeUrl(sheetInfo.url);
+  } else {
+    info.innerHTML = `연결을 확인하지 못했어요. ${esc(connErr)}<small>연결 주소: ${esc(API_URL)}</small>`;
+  }
+}
+
+async function persist() {
+  data.sites.forEach((s, i) => s.order = i);
+  data.pages.forEach((p, i) => p.order = i);
+  renderAdmin();
+  setStatus('저장 중…');
+  const out = {sites: data.sites, pages: data.pages.map(p => ({id: p.id, name: p.name, sites: p.sites.join(','), order: p.order}))};
+  try {
+    if (PREVIEW) saveLocal(out);
+    else {
+      const j = await api({action: 'saveAll', pw, ...out});
+      if (!j.ok) throw new Error(j.error || '');
+    }
+    setStatus('저장됨 ✓');
+  } catch (e) { setStatus('저장하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요. ' + (e.message || ''), true); }
+}
+
+function openForm(s) {
+  editId = s ? s.id : null;
+  $('#formTitle').textContent = s ? '사이트 수정' : '사이트 추가';
+  $('#fName').value = s ? s.name : '';
+  $('#fUrl').value = s ? s.url : '';
+  $('#fDesc').value = s ? s.desc : '';
+  $('#formMsg').textContent = '';
+  $('#siteForm').hidden = false;
+  $('#fName').focus();
+}
+const closeForm = () => { $('#siteForm').hidden = true; editId = null; };
+
+/* ---------- 화면 전환 ---------- */
+function route() {
+  const adm = location.hash === '#admin';
+  $('#student').hidden = adm;
+  $('#foot').hidden = adm;
+  $('#mainQr').hidden = adm;
+  $('#login').hidden = !adm || !!pw;
+  $('#admin').hidden = !adm || !pw;
+  if (!adm) renderStudent();
+  else if (pw) renderAdmin();
+  else setTimeout(() => $('#pwIn').focus(), 0);
+}
+
+async function loadPublic() {
+  try {
+    if (PREVIEW) setData(loadLocal());
+    else {
+      const j = await (await fetch(API_URL + '?action=list')).json();
+      if (!j.ok) throw new Error();
+      setData(j);
+    }
+    route();
+  } catch (e) { $('#grid').innerHTML = '<p class="empty">목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>'; }
+}
+
+/* ---------- 이벤트 ---------- */
+$('#home').addEventListener('click', e => {
+  e.preventDefault();
+  query = ''; $('#search').value = '';
+  if (location.hash) location.hash = ''; else route();
+  scrollTo(0, 0);
+});
+$('#search').addEventListener('input', e => { query = e.target.value; renderStudent(); });
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-pqr]'); if (!b) return;
+  const p = data.pages.find(x => x.id === b.dataset.pqr);
+  if (p) showQR(p.name, pageUrl(p.id));
+});
+$('#mainQr').addEventListener('click', () => {
+  const p = data.pages.find(x => x.id === curPageId());
+  if (p) showQR(p.name, pageUrl(p.id));
+});
+$('#qrClose').addEventListener('click', closeQR);
+$('#qrCopy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(qrLink); $('#qrCopy').textContent = '복사했어요 ✓'; }
+  catch (e) { $('#qrCopy').textContent = '복사가 안 돼요. 아래 주소를 직접 복사해 주세요.'; }
+});
+$('#qrModal').addEventListener('click', e => { if (e.target.id === 'qrModal') closeQR(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#qrModal').hidden) closeQR(); });
+
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const v = $('#pwIn').value;
+  $('#loginMsg').textContent = '확인 중…';
+  try {
+    if (PREVIEW) {
+      if (v !== PREVIEW_PW) throw new Error('비밀번호가 맞지 않아요.');
+      setData(loadLocal());
+    } else {
+      const j = await api({action: 'all', pw: v});
+      if (!j.ok) throw new Error(j.error || '비밀번호가 맞지 않아요.');
+      setData(j);
+      sheetInfo = j.sheet || null;
+    }
+    pw = v;
+    $('#pwIn').value = '';
+    $('#loginMsg').textContent = '';
+    setStatus('');
+    route();
+  } catch (err) { $('#loginMsg').textContent = err.message || '연결하지 못했어요.'; }
+});
+
+/* 설정 */
+$('#recheck').addEventListener('click', async () => {
+  if (PREVIEW) { renderSettings(); return; }
+  $('#connInfo').textContent = '확인 중…';
+  try {
+    const j = await api({action: 'all', pw});
+    if (!j.ok) throw new Error(j.error || '');
+    setData(j);
+    sheetInfo = j.sheet || null; connErr = '';
+    closeForm();
+    renderAdmin();
+    setStatus('방금 구글 시트에서 다시 불러왔어요 ✓');
+  } catch (e) {
+    sheetInfo = null; connErr = e.message || '인터넷 연결을 확인해 주세요.';
+    renderSettings();
+  }
+});
+$('#pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const msg = $('#pwMsg'), oldPw = $('#pwOld').value, np = $('#pwNew').value, np2 = $('#pwNew2').value;
+  msg.className = 'msg';
+  if (np.length < 4) { msg.textContent = '새 비밀번호는 4글자 이상이어야 해요.'; return; }
+  if (np !== np2) { msg.textContent = '새 비밀번호 두 칸이 서로 달라요.'; return; }
+  if (PREVIEW) { msg.textContent = '미리보기 모드에서는 바꿀 수 없어요. 구글 시트와 연결한 뒤에 바꿔 주세요.'; return; }
+  msg.textContent = '바꾸는 중…';
+  try {
+    const j = await api({action: 'changePw', pw: oldPw, newPw: np});
+    if (!j.ok) throw new Error(j.error || '');
+    pw = np;
+    $('#pwForm').reset();
+    msg.className = 'msg ok';
+    msg.textContent = '비밀번호를 바꿨어요 ✓ 다음부터 새 비밀번호로 들어오세요.';
+  } catch (err) { msg.textContent = err.message || '바꾸지 못했어요. 다시 시도해 주세요.'; }
+});
+
+/* 페이지 */
+$('#pageForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('#pageIn').value.trim(); if (!n) return;
+  data.pages.push({id: uid(), name: n, sites: []});
+  $('#pageIn').value = '';
+  persist();
+});
+$('#pageList').addEventListener('click', e => {
+  const b = e.target.closest('[data-pact]'); if (!b) return;
+  const id = b.dataset.id, act = b.dataset.pact, p = data.pages.find(x => x.id === id);
+  if (act !== 'del') surePage = null;
+  if (act === 'qr' && p) showQR(p.name, pageUrl(p.id));
+  else if (act === 'unpin' && p) { p.sites = p.sites.filter(x => x !== b.dataset.site); persist(); }
+  else if (act === 'del') {
+    if (surePage === id) { data.pages = data.pages.filter(x => x.id !== id); surePage = null; persist(); }
+    else { surePage = id; renderAdmin(); }
+  }
+});
+$('#pageList').addEventListener('change', e => {
+  const id = e.target.dataset.prename; if (!id) return;
+  const p = data.pages.find(x => x.id === id), n = e.target.value.trim();
+  if (p && n) { p.name = n; persist(); } else renderAdmin();
+});
+
+/* 사이트 */
+$('#addBtn').addEventListener('click', () => openForm(null));
+$('#cancelBtn').addEventListener('click', closeForm);
+$('#siteForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const url = safeUrl($('#fUrl').value);
+  if (!url) { $('#formMsg').textContent = '링크는 https:// 로 시작해야 해요.'; return; }
+  const v = {name: $('#fName').value.trim(), url, desc: $('#fDesc').value.trim()};
+  if (!v.name) { $('#formMsg').textContent = '사이트 이름을 적어 주세요.'; return; }
+  if (editId) Object.assign(data.sites.find(s => s.id === editId), v);
+  else data.sites.push({id: uid(), ...v});
+  closeForm();
+  persist();
+});
+$('#siteList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.dataset.id, s = data.sites.find(x => x.id === id), act = b.dataset.act;
+  if (act !== 'del') sureId = null;
+  if (act === 'pin') {
+    const p = data.pages.find(x => x.id === b.dataset.page); if (!p) return;
+    p.sites = p.sites.includes(id) ? p.sites.filter(x => x !== id) : [...p.sites, id];
+    persist();
+  }
+  else if (act === 'edit') openForm(s);
+  else if (act === 'del') {
+    if (sureId === id) {
+      data.sites = data.sites.filter(x => x.id !== id);
+      data.pages.forEach(p => { p.sites = p.sites.filter(x => x !== id); });
+      sureId = null; if (editId === id) closeForm(); persist();
+    } else { sureId = id; renderAdmin(); }
+  }
+});
+
+addEventListener('hashchange', route);
+$('#previewBar').hidden = !PREVIEW;
+route();
+loadPublic();
+}
+</script>
+</body>
+</html>
