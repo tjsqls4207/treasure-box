@@ -212,8 +212,11 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const baseUrl = () => location.href.split('#')[0];
-const pageUrl = id => baseUrl() + '#p-' + id;
+const baseUrl = () => location.href.split(/[?#]/)[0];
+const pageUrl = id => baseUrl() + '?p=' + encodeURIComponent(id);
+// QR·링크(?p=...)로 들어온 학생은 그 페이지에만 머물러요
+const LOCK = new URLSearchParams(location.search).get('p');
+let loaded = false;
 
 let data = {sites: [], pages: []};
 let pw = '', query = '', editId = null, sureId = null, surePage = null, qrLink = '', sheetInfo = null, connErr = '';
@@ -229,7 +232,7 @@ function setData(d) {
 const loadLocal = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
 const saveLocal = d => { try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {} };
 const api = async body => (await fetch(API_URL, {method: 'POST', body: JSON.stringify(body)})).json();
-const curPageId = () => location.hash.startsWith('#p-') ? location.hash.slice(3) : null;
+const curPageId = () => LOCK || (location.hash.startsWith('#p-') ? location.hash.slice(3) : null);
 const pageSites = p => data.sites.filter(s => p.sites.includes(s.id));
 const makeQR = (el, text, size) => {
   el.innerHTML = '';
@@ -241,6 +244,16 @@ const makeQR = (el, text, size) => {
 function renderStudent() {
   const pid = curPageId();
   const grid = $('#grid');
+
+  // 목록을 받기 전에는 '불러오는 중'만 보여 줘요
+  if (!loaded) {
+    $('#pageTitle').hidden = true;
+    $('#tools').hidden = true;
+    $('#mainQr').hidden = true;
+    grid.className = 'grid';
+    grid.innerHTML = '<p class="empty">불러오는 중…</p>';
+    return;
+  }
 
   // 메인: 페이지 카드 + QR
   if (!pid) {
@@ -375,9 +388,9 @@ const closeForm = () => { $('#siteForm').hidden = true; editId = null; };
 
 /* ---------- 화면 전환 ---------- */
 function route() {
-  const adm = location.hash === '#admin';
+  const adm = !LOCK && location.hash === '#admin';
   $('#student').hidden = adm;
-  $('#foot').hidden = adm;
+  $('#foot').hidden = adm || !!LOCK;
   $('#mainQr').hidden = adm;
   $('#login').hidden = !adm || !!pw;
   $('#admin').hidden = !adm || !pw;
@@ -394,13 +407,16 @@ async function loadPublic() {
       if (!j.ok) throw new Error();
       setData(j);
     }
+    loaded = true;
     route();
   } catch (e) { $('#grid').innerHTML = '<p class="empty">목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</p>'; }
 }
 
 /* ---------- 이벤트 ---------- */
+if (LOCK) $('#home').removeAttribute('href');
 $('#home').addEventListener('click', e => {
   e.preventDefault();
+  if (LOCK) return;
   query = ''; $('#search').value = '';
   if (location.hash) location.hash = ''; else route();
   scrollTo(0, 0);
