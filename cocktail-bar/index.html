@@ -1,0 +1,571 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>칵테일 바 실습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+</head><body>
+<style>
+/* Layout: 왼쪽 = 큰 잔(무대), 오른쪽 = 단계별 선택 패널. 휴대폰에서는 잔이 위에 고정되고 선택지가 아래로 이어짐 */
+:root{
+  --bg:#e7f3ef;        /* 민트빛 바 카운터 */
+  --ink:#1c2541;       /* 진한 남색 글자·외곽선 */
+  --accent:#ff6f59;    /* 코럴 강조 */
+  --paper:#ffffff;
+  --line:rgba(28,37,65,.16);
+  --ink-soft:rgba(28,37,65,.72);
+  --display:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+html{font-size:clamp(16px, .6vw + 12.6px, 24px);height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:1rem;line-height:1.5;min-height:100%}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;text-wrap:balance;line-height:1.2}
+h1,h2,h3,p,li,dd,td,.hint{word-break:keep-all;overflow-wrap:break-word}
+
+.app{max-width:1560px;margin:0 auto;padding-inline:16px;padding-block:14px 24px;display:grid;gap:14px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);grid-template-areas:"top top" "stage panel"}
+
+/* 상단 */
+.top{grid-area:top;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.brand h1{font-size:1.7rem}
+.brand p{margin:0;color:var(--ink-soft);font-size:.9rem}
+.top-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{font-family:var(--display);border-radius:16px;border:3px solid var(--ink);padding:.45em 1.1em;font-size:1rem;background:var(--paper);transition:transform .12s, box-shadow .12s;box-shadow:0 4px 0 var(--ink)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.small{font-size:.8rem;padding:.35em .9em;border-width:2px;box-shadow:0 3px 0 var(--ink);border-radius:12px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.big{font-size:1.3rem;padding:.45em 1.6em}
+.btn:disabled{opacity:.38;cursor:not-allowed;transform:none;box-shadow:0 4px 0 var(--ink)}
+
+/* 무대(잔) */
+.stage{grid-area:stage;background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0;align-self:start;position:sticky;top:calc(10px + env(safe-area-inset-top,0px))}
+.glass-box{position:relative;height:min(58vh,520px);overflow:hidden;
+  background:radial-gradient(ellipse at 50% 92%, rgba(28,37,65,.10) 0 30%, transparent 31%), var(--bg);border-radius:20px}
+#glassHolder{position:absolute;inset:12px;display:flex;align-items:center;justify-content:center}
+#glassHolder > svg{width:100%;height:100%;display:block}
+.placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;font-family:var(--display);font-size:1.2rem;color:var(--ink-soft)}
+.placeholder svg{flex:1 1 0;min-height:0;width:100%;opacity:.5}
+.in-glass{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;min-height:2.2em}
+.ig-label{font-family:var(--display);font-size:.85rem;padding-top:.2em;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.chip{font-family:var(--display);font-size:.8rem;background:var(--bg);border-radius:999px;padding:.15em .7em;border:2px solid var(--line)}
+.chip.muted{background:none;border-style:dashed;color:var(--ink-soft)}
+
+.tech-fx{position:absolute;right:6%;top:8%;width:22%;max-width:130px;pointer-events:none}
+.tech-fx svg{width:100%;height:auto}
+.fx-shake{animation:fxshake .18s linear 6}
+.fx-stir{animation:fxstir .5s ease-in-out 3}
+.fx-build{animation:fxbuild .6s ease-in-out 2}
+@keyframes fxshake{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(-6px,-8px) rotate(-10deg)}75%{transform:translate(6px,8px) rotate(10deg)}}
+@keyframes fxstir{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+@keyframes fxbuild{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg) translateY(4px)}}
+.plop{animation:plop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes plop{0%{transform:scale(1)}40%{transform:scale(1.06,.94)}100%{transform:scale(1)}}
+.wiggle{animation:wig .15s linear 6}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+
+.liq{transform-box:fill-box;transform-origin:50% 100%;transition:transform .9s cubic-bezier(.3,1.25,.5,1), fill .7s}
+.tog{transition:opacity .5s}
+.bub{animation:rise 2.6s linear infinite;transform-box:fill-box}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.9}100%{transform:translateY(-160px);opacity:0}}
+
+/* 패널 */
+.panel{grid-area:panel;background:var(--paper);border:3px solid var(--ink);border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tabs button{min-width:0;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:.3em .4em;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.tabs .lbl{font-family:var(--display);font-size:1rem}
+.tabs .val{font-size:.72rem;color:var(--ink-soft);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs button.ok .val{color:var(--accent);font-weight:700}
+.tabs button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs button[aria-selected="true"] .val{color:#ffd2c9}
+.finish-bar{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap;margin-top:auto;padding-top:12px;border-top:2px dashed var(--line)}
+.finish-bar p{margin:0;flex:1 1 12rem;color:var(--ink-soft);font-size:.9rem}
+.mine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:.8em 0 0}
+.mine div{background:var(--bg);border-radius:12px;padding:.35em .7em;min-width:0}
+.mine dt{font-size:.72rem;color:var(--ink-soft)}
+.mine dd{margin:0;font-family:var(--display);font-size:.95rem}
+.diffs{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.diffs li{background:var(--bg);border-radius:14px;padding:.5em .8em;border-left:8px solid var(--accent);font-size:1rem}
+.diffs b{font-family:var(--display);font-weight:400;color:var(--accent);margin-right:.4em}
+.q h2{font-size:1.5rem}
+.q p{margin:.15em 0 0;color:var(--ink-soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(8.2rem,1fr));gap:12px;align-content:start}
+.tile{background:var(--paper);border:3px solid var(--ink);border-radius:20px;padding:.5em .4em .55em;display:flex;flex-direction:column;align-items:center;gap:.15em;box-shadow:0 5px 0 var(--ink);transition:transform .12s, box-shadow .12s, background .2s}
+.tile:hover{transform:translateY(-2px)}
+.tile:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.tile[aria-pressed="true"]{background:#ffe6e1;border-color:var(--accent);box-shadow:0 5px 0 var(--accent)}
+.tile .ti{height:5.4rem;width:100%;display:grid;place-items:center}
+.tile .ti svg{height:100%;width:100%;display:block}
+.tile .tl{font-family:var(--display);font-size:1rem;line-height:1.15;text-align:center}
+.tile .ts{font-size:.72rem;color:var(--ink-soft);min-height:1em}
+.tile[aria-pressed="true"] .tl::before{content:"✔ ";color:var(--accent)}
+
+.flyer{position:fixed;z-index:50;pointer-events:none;will-change:transform}
+.flyer svg{width:100%;height:100%}
+
+/* 결과 창 */
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(28,37,65,.55);display:grid;place-items:center;padding:16px}
+.modal{background:var(--paper);border:3px solid var(--ink);border-radius:28px;width:min(980px,100%);max-height:calc(100% - 8px);overflow:auto;padding:22px;position:relative;box-shadow:0 10px 0 var(--ink);animation:pop .4s cubic-bezier(.3,1.5,.5,1)}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.modal .x{position:absolute;right:14px;top:14px}
+.eyebrow{font-family:var(--display);color:var(--accent);font-size:1.1rem;margin:0;letter-spacing:.04em}
+.res-top{display:grid;grid-template-columns:minmax(0,13rem) minmax(0,1fr);gap:20px;align-items:center}
+.res-top h2{font-size:2.2rem}
+.res-glass svg{width:100%;height:auto;max-height:44vh}
+.hint{font-family:var(--display);font-size:1.35rem;background:var(--bg);border-radius:18px;padding:.6em .9em;margin:.6em 0 .3em;border-left:8px solid var(--accent)}
+.sub{color:var(--ink-soft);margin:0}
+.res-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}
+
+.rcard{border:3px solid var(--ink);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--paper);min-width:0}
+.rc-head{display:flex;gap:12px;align-items:center}
+.rc-head .rc-glass{width:4.5rem;flex:none}
+.rc-head .rc-glass svg{width:100%;height:auto}
+.rc-head h3{font-size:1.5rem}
+.rc-head p{margin:0;color:var(--ink-soft);font-size:.85rem}
+.rcard table{width:100%;border-collapse:collapse;font-size:.95rem}
+.rcard th{font-family:var(--display);font-weight:400;text-align:left;font-size:.8rem;color:var(--ink-soft);border-bottom:2px solid var(--ink);padding:.2em 0}
+.rcard td{padding:.3em 0;border-bottom:1px dashed var(--line)}
+.rcard td:last-child,.rcard th:last-child{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--display)}
+.rcard dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+.rcard dl div{background:var(--bg);border-radius:12px;padding:.35em .6em;min-width:0}
+.rcard dt{font-size:.72rem;color:var(--ink-soft)}
+.rcard dd{margin:0;font-family:var(--display);font-size:.92rem}
+.rc-steps{margin:0;padding-left:1.4em;font-size:.92rem}
+.rc-steps li{padding:.1em 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));gap:14px;margin-top:12px}
+.modal-head{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding-right:6rem}
+.modal-head h2{font-size:1.6rem}
+.note{font-size:.78rem;color:var(--ink-soft);margin:.8em 0 0}
+
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "stage" "panel"}
+  .stage{top:calc(4px + env(safe-area-inset-top,0px));z-index:5;padding:10px;flex-direction:row;align-items:stretch;border-radius:22px}
+  .glass-box{height:min(32vh,230px);flex:1 1 55%}
+  .in-glass{flex:1 1 45%;flex-direction:column;align-items:flex-start}
+  .tech-fx{width:30%}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(6.4rem,1fr));gap:10px}
+  .tile .ti{height:4.4rem}
+  .res-top{grid-template-columns:minmax(0,1fr)}
+  .res-glass{max-width:11rem;margin:0 auto}
+  .rcard dl{grid-template-columns:minmax(0,1fr)}
+  .tabs{gap:6px}
+  .tabs .lbl{font-size:.85rem}
+  .mine{grid-template-columns:minmax(0,1fr)}
+  .finish-bar .btn{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <h1>칵테일 바 실습</h1>
+      <p>내 마음대로 골라서 만들고, 어떤 칵테일이 됐는지 확인해 보자</p>
+    </div>
+    <div class="top-btns" style="margin-left:auto">
+      <button class="btn small" id="recipesBtn" type="button">레시피 카드</button>
+      <button class="btn small" id="resetBtn" type="button">새로 만들기</button>
+    </div>
+  </header>
+
+  <section class="stage" aria-label="내 칵테일 잔">
+    <div class="glass-box" id="glassBox">
+      <div id="glassHolder"></div>
+      <div id="techFx" class="tech-fx" hidden></div>
+    </div>
+    <div class="in-glass">
+      <span class="ig-label">잔 속 재료</span>
+      <div id="inList" class="chips"></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="재료 고르기">
+    <div class="tabs" id="tabs" role="tablist" aria-label="고를 것"></div>
+    <div class="q"><h2 id="qTitle"></h2><p id="qSub"></p></div>
+    <div class="grid" id="opts"></div>
+    <div class="finish-bar">
+      <p id="finishNote"></p>
+      <button class="btn primary big" id="finishBtn" type="button">완성!</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="btn small x" id="closeBtn" type="button">닫기</button>
+    <div id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const INK='#1c2541', ACC='#ff6f59';
+let UID=0;
+
+/* ---------- 귀여운 얼굴 ---------- */
+const face=(cx,cy,s=1)=>`<g transform="translate(${cx} ${cy}) scale(${s})"><ellipse cx="-8" cy="0" rx="3" ry="3.8" fill="${INK}"/><ellipse cx="8" cy="0" rx="3" ry="3.8" fill="${INK}"/><circle cx="-7" cy="-1.4" r="1.1" fill="#fff"/><circle cx="9" cy="-1.4" r="1.1" fill="#fff"/><ellipse cx="-14" cy="5.5" rx="3.6" ry="2.2" fill="#ff8fa0" opacity=".75"/><ellipse cx="14" cy="5.5" rx="3.6" ry="2.2" fill="#ff8fa0" opacity=".75"/><path d="M-3.5 4.5 Q0 8.5 3.5 4.5" stroke="${INK}" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`;
+
+/* ---------- 술병 아이콘 ---------- */
+function bottle(body,label,text,cap,fs=13,extra=''){
+  return `<svg viewBox="0 0 80 100" aria-hidden="true">
+  <rect x="32" y="3" width="16" height="11" rx="3" fill="${cap}" stroke="${INK}" stroke-width="2.5"/>
+  <path d="M34 14h12v13q0 6 9 11q9 5 9 15v39q0 6-6 6H22q-6 0-6-6V53q0-10 9-15q9-5 9-11z" fill="${body}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M21 47v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".75"/>
+  ${face(40,49,.8)}
+  <rect x="19" y="63" width="42" height="22" rx="5" fill="${label}" stroke="${INK}" stroke-width="2"/>
+  <text x="40" y="${74+fs*0.36}" text-anchor="middle" font-family="Jua, sans-serif" font-size="${fs}" fill="${INK}">${text}</text>${extra}</svg>`;
+}
+const fizz=`<g fill="#fff" stroke="${INK}" stroke-width="1.5"><circle cx="66" cy="30" r="3"/><circle cx="71" cy="19" r="4"/><circle cx="64" cy="9" r="2.5"/></g>`;
+
+const ICON={
+  gin: bottle('#d3eef7','#fff','진','#2f7fb5',16),
+  rum: bottle('#f7f7f4','#ffd9a0','럼','#c48a2c',16),
+  tequila: bottle('#f6e6a6','#fff','데킬라','#5a8f3c',12,`<path d="M58 30 l6 -14 l2 15 l6 -10 l-2 16z" fill="#7cbf5a" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`),
+  lime:`<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M40 31q4-16 20-16q-2 13-20 16z" fill="#5fae3a" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><ellipse cx="40" cy="58" rx="30" ry="27" fill="#8fd14f" stroke="${INK}" stroke-width="3"/><ellipse cx="28" cy="45" rx="7" ry="4" fill="#fff" opacity=".55"/>${face(40,60,1)}<path d="M66 82q5 8 0 13q-6-3 0-13z" fill="#d9f28a" stroke="${INK}" stroke-width="2"/></svg>`,
+  syrup:`<svg viewBox="0 0 80 100" aria-hidden="true"><rect x="33" y="6" width="14" height="10" rx="3" fill="#ffd166" stroke="${INK}" stroke-width="2.5"/><path d="M35 16h10v14q20 8 20 32q0 31-25 31q-25 0-25-31q0-24 20-32z" fill="#f6efd8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M22 52v10" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>${face(40,58,.85)}<text x="40" y="84" text-anchor="middle" font-family="Jua, sans-serif" font-size="12" fill="${INK}">시럽</text></svg>`,
+  sugar:`<svg viewBox="0 0 80 100" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><rect x="6" y="50" width="34" height="34" rx="6" fill="#fff"/><rect x="38" y="32" width="34" height="34" rx="6" fill="#fff" transform="rotate(10 55 49)"/></g>${face(23,67,.7)}${face(55,49,.7)}<g fill="#ffd166"><circle cx="16" cy="36" r="2.5"/><circle cx="28" cy="26" r="1.8"/><circle cx="70" cy="80" r="2.2"/></g></svg>`,
+  mint:`<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M40 94Q41 66 40 40" stroke="#3f8f3a" stroke-width="4" fill="none" stroke-linecap="round"/><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M40 82Q16 84 14 62Q38 60 40 82z" fill="#9ddf8e"/><path d="M40 62Q10 62 10 30Q40 30 40 62z" fill="#7fd07a"/><path d="M40 54Q72 52 70 18Q40 18 40 54z" fill="#5fbf63"/></g>${face(55,35,.6)}</svg>`,
+  soda:`<svg viewBox="0 0 80 100" aria-hidden="true"><rect x="16" y="16" width="44" height="78" rx="8" fill="#9fd3ef" stroke="${INK}" stroke-width="3"/><ellipse cx="38" cy="18" rx="20" ry="5" fill="#d6e6ef" stroke="${INK}" stroke-width="2.5"/><rect x="16" y="62" width="44" height="18" fill="#fff" stroke="${INK}" stroke-width="2"/><text x="38" y="76" text-anchor="middle" font-family="Jua, sans-serif" font-size="13" fill="${INK}">소다</text>${face(38,44,.9)}${fizz}</svg>`,
+  tonic: bottle('#dff3fb','#fff','토닉','#3a86c8',13,fizz),
+  triplesec: bottle('#ffc56b','#fff','트리플섹','#e07a1f',10),
+  dryverm: bottle('#e6ecb8','#fff','드라이','#7a9a3a',12),
+  sweetverm: bottle('#a23a46','#f6d9a8','스위트','#5a1d26',12),
+  campari: bottle('#e8394a','#fff','캄파리','#a51a2a',12),
+  ice:`<svg viewBox="0 0 80 100" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><rect x="6" y="48" width="36" height="36" rx="8" fill="#e8f7fd" transform="rotate(-8 24 66)"/><rect x="38" y="28" width="36" height="36" rx="8" fill="#cdeefa" transform="rotate(10 56 46)"/></g><path d="M46 36h8M14 56h7" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>${face(24,68,.7)}${face(56,48,.7)}<g fill="#9fd3ef"><circle cx="18" cy="34" r="2.5"/><circle cx="30" cy="24" r="1.8"/><circle cx="70" cy="82" r="2.2"/></g></svg>`,
+  shake:`<svg viewBox="0 0 80 100" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round"><rect x="33" y="5" width="14" height="11" rx="4" fill="#c9d2e0"/><path d="M30 16h20l4 14H26z" fill="#dfe5ee"/><path d="M24 30h32l-4 62H28z" fill="#eef2f7"/></g><path d="M30 38v20" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>${face(40,60,.85)}<g stroke="${ACC}" stroke-width="3" fill="none" stroke-linecap="round"><path d="M13 42q-6 10 0 20M8 35q-9 17 0 34M67 42q6 10 0 20M72 35q9 17 0 34"/></g></svg>`,
+  stir:`<svg viewBox="0 0 80 100" aria-hidden="true"><path d="M14 34h50l-4 56q0 5-5 5H23q-5 0-5-5z" fill="#e3f1f6" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M60 34l8-6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M70 4L44 82" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M66 16l5 2M63 24l5 2M60 32l5 2" stroke="${INK}" stroke-width="2"/><circle cx="70" cy="4" r="3.5" fill="${INK}"/>${face(36,66,.85)}<path d="M20 50q16-9 32 0" stroke="${ACC}" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M47 44l6 6-8 2" stroke="${ACC}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  build:`<svg viewBox="0 0 80 100" aria-hidden="true"><g transform="rotate(120 30 32)"><rect x="22" y="10" width="16" height="36" rx="5" fill="#d3eef7" stroke="${INK}" stroke-width="3"/><rect x="25" y="2" width="10" height="10" rx="2" fill="${INK}"/></g><path d="M53 48q3 8 0 16" stroke="#7fc4e8" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 62h44l-3 30q0 4-4 4H31q-4 0-4-4z" fill="#e3f1f6" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>${face(46,80,.75)}</svg>`
+};
+
+/* ---------- 잔 ---------- */
+const GL={
+  highball:{name:'하이볼',path:'M56 24 L144 24 L140 232 Q140 242 130 242 L70 242 Q60 242 60 232 Z',top:34,bot:228,cx:100,w:70,face:[100,150,1.4],cap:260,ice:[[66,150,12],[98,176,-8],[70,196,20],[104,124,-14],[80,96,6]],iceS:30,shine:'M71 40 L69 200',base:true},
+  cocktail:{name:'칵테일 글라스',path:'M26 40 L174 40 L100 134 Z',top:46,bot:132,cx:100,w:8,face:[100,70,1.1],cap:110,stem:132,ice:[[76,54,10],[104,60,-12],[90,80,18]],iceS:24,shine:'M44 50 L68 80'},
+  old:{name:'올드패션드',path:'M38 104 L162 104 L158 232 Q158 242 148 242 L52 242 Q42 242 42 232 Z',top:112,bot:228,cx:100,w:100,face:[100,168,1.4],cap:200,ice:[[52,168,10],[90,150,-12],[118,178,16],[70,194,-4]],iceS:34,shine:'M53 118 L51 214',base:true},
+  margarita:{name:'마가리타 글라스',path:'M16 42 L184 42 Q180 80 140 86 Q118 90 116 104 Q112 130 100 134 Q88 130 84 104 Q82 90 60 86 Q20 80 16 42 Z',top:46,bot:133,cx:100,w:12,face:[100,63,1.1],cap:120,stem:132,ice:[[60,48,8],[96,50,-10],[128,48,14]],iceS:26,shine:'M30 52 Q40 70 60 76'}
+};
+
+function glassSVG(type,o={}){
+  const g=GL[type], id='c'+(++UID);
+  const level=o.level||0, color=o.color||'rgba(0,0,0,0)';
+  const cx=g.cx, half=g.w/2, b=g.bot;
+  let sugar='',mint='',bub='',ice='';
+  for(let i=0;i<14;i++){sugar+=`<circle cx="${cx-half*0.8+((i*37)%100)/100*half*1.6}" cy="${b-3-((i*13)%7)}" r="2.6" fill="#fff" stroke="#c8c2b0" stroke-width=".8"/>`;}
+  const mScale=g.w>20?1:.55, my=g.w>20?b-38:b-16;
+  mint=`<g transform="translate(${cx} ${my}) scale(${mScale})"><g stroke="${INK}" stroke-width="2.5"><ellipse cx="-16" cy="6" rx="15" ry="8" fill="#6cc96a" transform="rotate(-25 -16 6)"/><ellipse cx="14" cy="-4" rx="15" ry="8" fill="#55b85a" transform="rotate(30 14 -4)"/><ellipse cx="2" cy="16" rx="14" ry="7" fill="#82d97a" transform="rotate(8 2 16)"/></g></g>`;
+  for(let i=0;i<9;i++){const x=cx-half*0.8+((i*29)%100)/100*half*1.6; bub+=`<circle class="bub" cx="${x}" cy="${b-4}" r="${2+(i%3)}" fill="#fff" opacity=".9" style="animation-delay:${(i*0.31).toFixed(2)}s"/>`;}
+  {const s=g.iceS; ice=g.ice.map(([x,y,r])=>`<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="7" fill="rgba(255,255,255,.5)" stroke="#86bfd4" stroke-width="2.5" transform="rotate(${r} ${x+s/2} ${y+s/2})"/>`).join('');}
+  const stem=g.stem?`<rect x="96" y="${g.stem}" width="8" height="${222-g.stem}" fill="#e3f1f6" stroke="${INK}" stroke-width="4"/><ellipse cx="100" cy="226" rx="46" ry="9" fill="#e3f1f6" stroke="${INK}" stroke-width="4"/>`:'';
+  const base=g.base?`<path d="M${type==='old'?'44 222 L156 222':'61 222 L139 222'}" stroke="${INK}" stroke-width="3" opacity=".25"/>`:'';
+  const f=g.face;
+  return `<svg viewBox="0 0 200 260" role="img" aria-label="${g.name}" class="glass-svg">
+  <defs><clipPath id="${id}"><path d="${g.path}"/></clipPath></defs>
+  ${stem}
+  <path d="${g.path}" fill="rgba(210,234,243,.55)"/>
+  <g clip-path="url(#${id})">
+    <rect class="liq" x="0" y="${g.top}" width="200" height="${g.bot-g.top}" fill="${color}" style="transform:scaleY(${level})"/>
+    <g class="tog sugarG" opacity="${o.sugar?1:0}">${sugar}</g>
+    <g class="tog mintG" opacity="${o.mint?1:0}">${mint}</g>
+    <g class="tog iceG" opacity="${o.ice?1:0}">${ice}</g>
+    <g class="tog bubG" opacity="${o.bubbles?1:0}">${bub}</g>
+  </g>
+  ${base}
+  <path d="${g.path}" fill="none" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+  <path d="${g.shine}" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".85"/>
+  ${face(f[0],f[1],f[2])}
+  ${o.garnish||''}
+  </svg>`;
+}
+
+/* ---------- 가니시 ---------- */
+const limeWedge=(x,y,r)=>`<g transform="translate(${x} ${y}) rotate(${r})"><path d="M-22 0A22 22 0 0 0 22 0Z" fill="#8fd14f" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M-16 3A16 16 0 0 0 16 3Z" fill="#e3f59a"/><path d="M0 4V18M0 4L-12 13M0 4L12 13" stroke="#8fd14f" stroke-width="2"/></g>`;
+const limeWheel=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="17" fill="#8fd14f" stroke="${INK}" stroke-width="3.5"/><circle r="12" fill="#e3f59a"/><path d="M0-12V12M-12 0H12M-8.5-8.5L8.5 8.5M8.5-8.5L-8.5 8.5" stroke="#8fd14f" stroke-width="2"/></g>`;
+const GARNISH={
+  gintonic: limeWedge(140,26,22),
+  mojito: `<g transform="translate(80 18)"><path d="M0 18V-6" stroke="#3f8f3a" stroke-width="4"/><g stroke="${INK}" stroke-width="2.5"><ellipse cx="-12" cy="-4" rx="13" ry="7" fill="#6cc96a" transform="rotate(-30 -12 -4)"/><ellipse cx="12" cy="-8" rx="13" ry="7" fill="#55b85a" transform="rotate(30 12 -8)"/><ellipse cx="0" cy="-18" rx="7" ry="12" fill="#82d97a"/></g></g>`+limeWedge(140,26,22),
+  daiquiri: limeWheel(170,42),
+  margarita: (()=>{let s='';for(let i=0;i<21;i++){s+=`<circle cx="${18+i*8.2}" cy="${41+((i*7)%5)-2}" r="2.8" fill="#fff" stroke="#8a93a6" stroke-width="1"/>`;}return s+limeWheel(182,46);})(),
+  martini: `<path d="M152 12L98 110" stroke="#b07a3a" stroke-width="4" stroke-linecap="round"/><ellipse cx="109" cy="92" rx="11" ry="9" fill="#7aa33b" stroke="${INK}" stroke-width="3"/><circle cx="113" cy="89" r="3.6" fill="#e8394a"/>`,
+  negroni: `<g transform="translate(156 104) rotate(18)"><path d="M-26 0A26 26 0 0 1 26 0Z" fill="#ffa53a" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M-20-3A20 20 0 0 1 20-3Z" fill="#ffd27a"/><path d="M0-3V-20M0-3L-14-14M0-3L14-14" stroke="#ffa53a" stroke-width="2"/></g>`
+};
+
+/* ---------- 재료 데이터 ---------- */
+const GLASSES=['highball','cocktail','old','margarita'];
+const BASES=[{id:'gin',name:'진'},{id:'rum',name:'화이트럼'},{id:'tequila',name:'데킬라'}];
+const INGS=[{id:'ice',name:'얼음'},{id:'lime',name:'라임즙'},{id:'syrup',name:'심플시럽'},{id:'sugar',name:'설탕'},{id:'mint',name:'민트'},{id:'soda',name:'소다수'},{id:'tonic',name:'토닉워터'},{id:'triplesec',name:'트리플섹'},{id:'dryverm',name:'드라이 베르무트'},{id:'sweetverm',name:'스위트 베르무트'},{id:'campari',name:'캄파리'}];
+const TECHS=[{id:'shake',name:'흔들기',sub:'Shake'},{id:'stir',name:'젓기',sub:'Stir'},{id:'build',name:'바로 붓기',sub:'Build'}];
+const NAME={};[...BASES,...INGS,...TECHS].forEach(x=>NAME[x.id]=x.name);GLASSES.forEach(g=>NAME[g]=GL[g].name);
+
+/* 잔에 차오르는 양(그림용)과 색 */
+const ML={gin:45,rum:45,tequila:45,lime:20,syrup:15,sugar:6,mint:0,soda:100,tonic:100,triplesec:20,dryverm:12,sweetverm:30,campari:30};
+const COL={gin:[222,240,247,.5],rum:[240,240,236,.45],tequila:[246,232,175,.6],lime:[196,226,110,.75],syrup:[244,236,206,.5],sugar:[255,255,255,.2],soda:[214,236,250,.35],tonic:[222,240,250,.4],triplesec:[252,222,170,.55],dryverm:[236,232,176,.6],sweetverm:[140,40,45,.92],campari:[214,32,52,.95]};
+function mix(glass,list){
+  let ml=0,w=0,r=0,g=0,b=0,a=0;
+  list.forEach(id=>{const m=ML[id],c=COL[id];if(!m||!c)return;ml+=m;const ww=m*c[3];w+=ww;r+=c[0]*ww;g+=c[1]*ww;b+=c[2]*ww;a+=m*c[3];});
+  if(!ml)return{level:0,color:'rgba(255,255,255,0)'};
+  const G=GL[glass];
+  const level=Math.min(.9,(ml+(list.includes('ice')?70:0))/G.cap);
+  const al=Math.min(.92,Math.max(.35,a/ml+.1));
+  return{level,color:`rgba(${Math.round(r/w)},${Math.round(g/w)},${Math.round(b/w)},${al.toFixed(2)})`};
+}
+
+/* ---------- 정답 레시피 (IBA 기준) ---------- */
+const RECIPES=[
+ {id:'gintonic',name:'진토닉',glass:'highball',base:'gin',req:['ice','tonic'],opt:['lime'],tech:['build'],techLabel:'바로 붓기 (Build)',
+  desc:'진의 향긋함과 쌉쌀한 토닉이 만난 상쾌한 하이볼',
+  ings:[['진','45ml'],['토닉워터','90ml (잔을 채울 만큼)'],['얼음','잔에 가득']],garnish:'라임 웨지',
+  steps:['하이볼 잔에 얼음을 가득 채워.','진을 붓고 토닉워터로 채워.','바 스푼으로 1~2번 살짝 저어 마무리!'],
+  hints:{base:'솔방울처럼 생긴 주니퍼베리 향이 나는 술이 필요해.',tech:'탄산이 빠지지 않게 잔에 바로 부어 만들어.',glass:'얼음을 가득 넣는 길쭉한 잔이 어울려.'}},
+ {id:'mojito',name:'모히토',glass:'highball',base:'rum',req:['lime','mint','ice','soda'],oneOf:[['sugar','syrup']],tech:['build'],techLabel:'바로 붓기 (Build)',
+  desc:'민트와 라임이 시원한 쿠바의 대표 칵테일',
+  ings:[['화이트럼','45ml'],['라임즙','20ml'],['설탕','2티스푼 (심플시럽도 가능)'],['민트','6줄기'],['소다수','잔을 채울 만큼'],['얼음','민트를 으깬 뒤 가득']],garnish:'민트 잎',
+  steps:['잔에 민트·설탕·라임즙을 넣고 살짝 으깨.','얼음을 넣고 화이트럼을 부어.','소다수로 채우고 가볍게 저어 줘!'],
+  hints:{base:'사탕수수로 만든 투명한 술이 필요해.',tech:'잔 안에서 민트를 으깨고 바로 부어 만들어.',glass:'소다수를 넉넉히 담을 길쭉한 잔이 필요해.'}},
+ {id:'daiquiri',name:'다이키리',glass:'cocktail',base:'rum',req:['lime','syrup'],tech:['shake'],techLabel:'흔들기 (Shake)',
+  desc:'럼·라임·시럽, 딱 3가지로 만드는 새콤달콤 칵테일',
+  ings:[['화이트럼','60ml'],['라임즙','20ml'],['심플시럽','15ml'],['얼음','잔에는 X (셰이커에만)']],garnish:'라임 휠 (선택)',
+  steps:['셰이커에 얼음과 재료를 모두 넣어.','10초 정도 힘차게 흔들어.','차갑게 둔 칵테일 글라스에 걸러 따라!'],
+  hints:{base:'사탕수수로 만든 투명한 술이 필요해.',tech:'라임즙이 들어가면 셰이커로 세게 흔들어야 잘 섞여.',glass:'얼음 없이 V자 모양 잔에 담아.'}},
+ {id:'margarita',name:'마가리타',glass:'margarita',base:'tequila',req:['triplesec','lime'],tech:['shake'],techLabel:'흔들기 (Shake)',
+  desc:'잔 테두리의 소금이 포인트인 멕시코 대표 칵테일',
+  ings:[['데킬라','50ml'],['트리플섹','20ml'],['라임즙','15ml'],['얼음','잔에는 X (셰이커에만)']],garnish:'잔 테두리 소금 (리밍)',
+  steps:['잔 테두리에 라임을 바르고 소금을 묻혀.','셰이커에 얼음과 재료를 넣고 힘차게 흔들어.','소금 묻힌 잔에 걸러 따라!'],
+  hints:{base:'멕시코의 용설란(아가베)으로 만든 술이 필요해.',tech:'라임즙이 들어가면 셰이커로 세게 흔들어야 해.',glass:'테두리에 소금을 묻히는 넓은 모자 모양 잔이 있어.'}},
+ {id:'martini',name:'마티니',glass:'cocktail',base:'gin',req:['dryverm'],tech:['stir'],techLabel:'젓기 (Stir)',
+  desc:'칵테일의 왕이라 불리는 깔끔하고 투명한 칵테일',
+  ings:[['진','60ml'],['드라이 베르무트','10ml'],['얼음','잔에는 X (믹싱 글라스에만)']],garnish:'올리브 또는 레몬 껍질',
+  steps:['믹싱 글라스에 얼음과 재료를 넣어.','바 스푼으로 부드럽게 저어.','차갑게 둔 칵테일 글라스에 걸러 따라!'],
+  hints:{base:'주니퍼베리 향이 나는 술이 필요해.',tech:'맑은 술끼리는 흔들지 말고 저어야 투명하게 나와.',glass:'얼음 없이 V자 모양 잔에 담아.'}},
+ {id:'negroni',name:'네그로니',glass:'old',base:'gin',req:['ice','sweetverm','campari'],tech:['build','stir'],techLabel:'바로 붓기 + 젓기',
+  desc:'세 가지 재료를 똑같이 넣는 쌉쌀한 빨간 칵테일',
+  ings:[['진','30ml'],['캄파리','30ml'],['스위트 베르무트','30ml'],['얼음','잔에 가득']],garnish:'오렌지 반 슬라이스',
+  steps:['올드패션드 잔에 얼음을 넣어.','세 가지 재료를 같은 양씩 부어.','바 스푼으로 저어 마무리!'],
+  hints:{base:'주니퍼베리 향이 나는 술이 필요해.',tech:'흔들면 안 돼. 잔에 바로 붓고 저어 줘.',glass:'얼음을 넣는 짧고 넓은 잔이야.'}}
+];
+const recipeList=r=>[r.base,...r.req,...(r.oneOf?r.oneOf.map(g=>g[0]):[])];
+
+/* ---------- 상태 ---------- */
+const state={tab:0,glass:null,base:null,ings:new Set(),tech:null};
+const TABS=[
+ {key:'tech',label:'기법',q:'어떤 방법으로 섞을까?',sub:'하나만 고를 수 있어. 다시 누르면 취소돼.'},
+ {key:'glass',label:'잔',q:'어떤 잔에 담을까?',sub:'잔을 고르면 왼쪽에 나타나. 언제든 바꿀 수 있어.'},
+ {key:'base',label:'술',q:'베이스 술을 골라 보자',sub:'누르면 잔 속으로 쏙! 다시 누르면 빠져.'},
+ {key:'ings',label:'부재료',q:'부재료를 넣어 보자',sub:'얼음도 재료야! 여러 개 골라도 돼. 다시 누르면 빠져.'}
+];
+const $=id=>document.getElementById(id);
+const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const josa=(w,a,b)=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+((c>=0&&c<=11171&&c%28>0)?a:b);};
+const josaRo=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;const j=(c>=0&&c<=11171)?c%28:0;return w+((j>0&&j!==8)?'으로':'로');};
+const tabValue=k=>k==='tech'?(state.tech?NAME[state.tech]:''):k==='glass'?(state.glass?GL[state.glass].name:''):k==='base'?(state.base?NAME[state.base]:''):(state.ings.size?state.ings.size+'개':'');
+
+/* ---------- 그리기 ---------- */
+let currentGlass=null;
+function renderStage(){
+  const h=$('glassHolder');
+  if(!state.glass){
+    currentGlass=null;
+    h.innerHTML=`<div class="placeholder"><svg viewBox="0 0 200 260" aria-hidden="true"><path d="${GL.highball.path}" fill="none" stroke="${INK}" stroke-width="5" stroke-dasharray="12 10"/></svg><div>잔을 고르면 여기에 나타나</div></div>`;
+  }else if(currentGlass!==state.glass){
+    currentGlass=state.glass;
+    h.innerHTML=glassSVG(state.glass,{level:0});
+    h.querySelector('svg').classList.add('plop');
+    requestAnimationFrame(()=>requestAnimationFrame(updateLiquid));
+  }else updateLiquid();
+  renderInList();
+}
+function updateLiquid(){
+  const svg=$('glassHolder').querySelector('svg.glass-svg');if(!svg)return;
+  const m=mix(state.glass,[state.base,...state.ings].filter(Boolean));
+  const liq=svg.querySelector('.liq');
+  liq.style.transform=`scaleY(${m.level})`;liq.setAttribute('fill',m.color);
+  svg.querySelector('.sugarG').setAttribute('opacity',state.ings.has('sugar')?1:0);
+  svg.querySelector('.mintG').setAttribute('opacity',state.ings.has('mint')?1:0);
+  svg.querySelector('.iceG').setAttribute('opacity',state.ings.has('ice')?1:0);
+  svg.querySelector('.bubG').setAttribute('opacity',(state.ings.has('soda')||state.ings.has('tonic'))?1:0);
+}
+function renderInList(){
+  const items=[];
+  if(state.base)items.push(NAME[state.base]);
+  state.ings.forEach(i=>items.push(NAME[i]));
+  let html=items.length?items.map(t=>`<span class="chip">${t}</span>`).join(''):`<span class="chip muted">아직 비어 있어</span>`;
+  if(state.tech)html+=`<span class="chip" style="border-color:${ACC}">기법: ${NAME[state.tech]}</span>`;
+  $('inList').innerHTML=html;
+}
+function bounce(){
+  const svg=$('glassHolder').querySelector('svg');if(!svg)return;
+  svg.classList.remove('plop');void svg.getBoundingClientRect();svg.classList.add('plop');
+}
+function renderTabs(){
+  $('tabs').innerHTML=TABS.map((t,i)=>{const v=tabValue(t.key);
+    return `<button type="button" role="tab" data-tab="${i}" aria-selected="${i===state.tab}" class="${v?'ok':''}"><span class="lbl">${t.label}</span><span class="val">${v||'아직 안 고름'}</span></button>`;}).join('');
+}
+function tile(id,name,icon,pressed,sub=''){
+  return `<button type="button" class="tile" data-id="${id}" aria-pressed="${pressed}"><span class="ti">${icon}</span><span class="tl">${name}</span><span class="ts">${sub}</span></button>`;
+}
+const isOn=(key,v)=>key==='glass'?state.glass===v:key==='base'?state.base===v:key==='ings'?state.ings.has(v):state.tech===v;
+function renderOptions(){
+  const t=TABS[state.tab];
+  $('qTitle').textContent=t.q;$('qSub').textContent=t.sub;
+  let html='';
+  if(t.key==='glass')html=GLASSES.map(g=>tile(g,GL[g].name,glassSVG(g,{}),isOn('glass',g))).join('');
+  if(t.key==='base')html=BASES.map(b=>tile(b.id,b.name,ICON[b.id],isOn('base',b.id))).join('');
+  if(t.key==='ings')html=INGS.map(b=>tile(b.id,b.name,ICON[b.id],isOn('ings',b.id))).join('');
+  if(t.key==='tech')html=TECHS.map(b=>tile(b.id,b.name,ICON[b.id],isOn('tech',b.id),b.sub)).join('');
+  $('opts').innerHTML=html;
+}
+function renderFinish(){
+  const btn=$('finishBtn'),note=$('finishNote');
+  if(!state.glass){btn.disabled=true;note.textContent='잔을 고르면 완성할 수 있어.';}
+  else if(!state.base&&!state.ings.size){btn.disabled=true;note.textContent='술이나 부재료를 하나 이상 넣어 줘.';}
+  else{btn.disabled=false;note.textContent='다 넣었으면 눌러 봐! 어떤 칵테일이 됐을까?';}
+}
+function renderAll(){renderTabs();renderOptions();renderStage();renderFinish();}
+
+/* ---------- 날아가는 재료 ---------- */
+function fly(fromEl,icon,after){
+  const target=$('glassHolder').querySelector('svg');
+  if(reduce()||!target){after();return;}
+  const a=fromEl.querySelector('.ti').getBoundingClientRect(), b=target.getBoundingClientRect();
+  const size=Math.min(a.height,96);
+  const f=document.createElement('div');f.className='flyer';f.innerHTML=icon;
+  Object.assign(f.style,{left:(a.left+a.width/2-size/2)+'px',top:(a.top+a.height/2-size/2)+'px',width:size+'px',height:size+'px'});
+  document.body.appendChild(f);
+  const dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height*.3)-(a.top+a.height/2);
+  const anim=f.animate([
+    {transform:'translate(0,0) scale(1) rotate(0deg)'},
+    {transform:`translate(${dx*.5}px,${dy*.5-130}px) scale(1.25) rotate(-25deg)`,offset:.5},
+    {transform:`translate(${dx}px,${dy}px) scale(.3) rotate(60deg)`,opacity:.2}
+  ],{duration:780,easing:'cubic-bezier(.45,.05,.4,1)'});
+  anim.onfinish=()=>{f.remove();after();bounce();};
+}
+function playTech(id){
+  const fx=$('techFx');
+  fx.innerHTML=ICON[id];fx.hidden=false;
+  fx.querySelector('svg').classList.add('fx-'+id);
+  const glass=$('glassHolder').querySelector('svg.glass-svg');
+  if(glass&&id==='shake'){glass.classList.remove('wiggle');void glass.getBoundingClientRect();glass.classList.add('wiggle');}
+  clearTimeout(playTech.t);playTech.t=setTimeout(()=>{fx.hidden=true;},1500);
+}
+
+/* ---------- 어떤 칵테일이 됐을까 ---------- */
+function evaluate(){
+  let best=null;
+  for(const r of RECIPES){
+    const allowed=new Set([...r.req,...(r.opt||[]),...(r.oneOf||[]).flat()]);
+    const missing=r.req.filter(i=>!state.ings.has(i)).map(i=>NAME[i]);
+    (r.oneOf||[]).forEach(gr=>{if(!gr.some(i=>state.ings.has(i)))missing.push(gr.map(i=>NAME[i]).join(' 또는 '));});
+    const extra=[...state.ings].filter(i=>!allowed.has(i)).map(i=>NAME[i]);
+    const baseOk=state.base===r.base, techOk=r.tech.includes(state.tech), glassOk=state.glass===r.glass;
+    const reqN=r.req.length+(r.oneOf||[]).length;
+    const score=(baseOk?4:0)+(reqN-missing.length)*2-missing.length-extra.length*1.5+(techOk?1:0)+(glassOk?1:0);
+    if(!best||score>best.score)best={r,score,missing,extra,baseOk,techOk,glassOk};
+  }
+  return best;
+}
+function myGlass(garnish=''){
+  const m=mix(state.glass,[state.base,...state.ings].filter(Boolean));
+  return glassSVG(state.glass,{level:m.level,color:m.color,ice:state.ings.has('ice'),mint:state.ings.has('mint'),sugar:state.ings.has('sugar'),bubbles:state.ings.has('soda')||state.ings.has('tonic'),garnish});
+}
+function myRecipe(){
+  const rows=[['기법',state.tech?NAME[state.tech]:'안 고름'],['잔',GL[state.glass].name],['술',state.base?NAME[state.base]:'없음'],['부재료',[...state.ings].map(i=>NAME[i]).join(', ')||'없음']];
+  return `<dl class="mine">${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+}
+function finish(){
+  const e=evaluate(), r=e.r;
+  const exact=e.baseOk&&!e.missing.length&&!e.extra.length&&e.techOk&&e.glassOk;
+  if(exact){
+    openModal(`<p class="eyebrow">짜잔!</p>
+      <div class="res-top"><div class="res-glass">${myGlass(GARNISH[r.id])}</div>
+      <div><h2 id="mTitle">${josa(r.name,'이','가')} 됐어!</h2><p class="sub">${r.desc}</p></div></div>
+      <div style="margin-top:16px">${cardHTML(r,false)}</div>
+      <div class="res-btns"><button class="btn primary big" type="button" data-act="new">새로 만들기</button><button class="btn big" type="button" data-act="fix">계속 바꿔 보기</button></div>`);
+    return;
+  }
+  if(e.score>=4){
+    const d=[];
+    if(!e.glassOk)d.push(['잔',`${GL[r.glass].name}에 담아. ${r.hints.glass}`]);
+    if(!e.baseOk)d.push(['술',`${josaRo(NAME[r.base])} 바꿔. ${r.hints.base}`]);
+    if(e.missing.length)d.push(['더 넣기',e.missing.join(', ')]);
+    if(e.extra.includes('얼음'))d.push(['얼음 빼기',`${josa(r.name,'은','는')} 잔에 얼음을 넣지 않아. ${r.tech[0]==='shake'?'셰이커':'믹싱 글라스'} 속 얼음으로 차갑게 만든 뒤 걸러 따라.`]);
+    const ex=e.extra.filter(x=>x!=='얼음');
+    if(ex.length)d.push(['빼기',ex.join(', ')]);
+    if(!e.techOk)d.push(['기법',`${r.techLabel}. ${r.hints.tech}`]);
+    openModal(`<p class="eyebrow">나만의 칵테일 완성!</p>
+      <div class="res-top"><div class="res-glass">${myGlass()}</div>
+      <div><h2 id="mTitle">${josa(r.name,'을','를')} 닮은 칵테일이 됐어!</h2><p class="sub">이대로도 나만의 레시피야. 진짜 ${josa(r.name,'이','가')} 되려면 아래만 바꿔 봐.</p>${myRecipe()}</div></div>
+      <ul class="diffs">${d.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul>
+      <div class="res-btns"><button class="btn primary big" type="button" data-act="fix">바꿔 보기</button><button class="btn big" type="button" data-act="card" data-id="${r.id}">${r.name} 레시피 보기</button><button class="btn big" type="button" data-act="new">새로 만들기</button></div>`);
+    return;
+  }
+  openModal(`<p class="eyebrow">오리지널 칵테일 완성!</p>
+    <div class="res-top"><div class="res-glass">${myGlass()}</div>
+    <div><h2 id="mTitle">세상에 하나뿐인 나만의 칵테일이 됐어!</h2><p class="sub">대표 칵테일 6종과는 다른 조합이야. 레시피 카드와 비교해 봐.</p>${myRecipe()}</div></div>
+    <div class="res-btns"><button class="btn primary big" type="button" data-act="fix">바꿔 보기</button><button class="btn big" type="button" data-act="all">레시피 카드 보기</button><button class="btn big" type="button" data-act="new">새로 만들기</button></div>`);
+}
+
+function cardHTML(r,head=true){
+  const m=mix(r.glass,recipeList(r));
+  return `<article class="rcard">
+    ${head?`<div class="rc-head"><div class="rc-glass">${glassSVG(r.glass,{level:m.level,color:m.color,ice:r.req.includes('ice'),mint:r.req.includes('mint'),sugar:!!r.oneOf,bubbles:r.req.includes('soda')||r.req.includes('tonic'),garnish:GARNISH[r.id]})}</div><div><h3>${r.name}</h3><p>${r.desc}</p></div></div>`:''}
+    <table><thead><tr><th>재료</th><th>용량</th></tr></thead><tbody>${r.ings.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</tbody></table>
+    <dl><div><dt>기법</dt><dd>${r.techLabel}</dd></div><div><dt>잔</dt><dd>${GL[r.glass].name}</dd></div><div><dt>가니시</dt><dd>${r.garnish}</dd></div></dl>
+    <ol class="rc-steps">${r.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+  </article>`;
+}
+function showRecipes(){
+  openModal(`<div class="modal-head"><h2 id="mTitle">대표 칵테일 레시피 6종</h2></div>
+  <p class="sub">용량은 국제바텐더협회(IBA) 공식 레시피 기준이야. 진토닉은 IBA 공식 목록에 없어서 일반적인 비율로 적었어.</p>
+  <div class="cards">${RECIPES.map(r=>cardHTML(r)).join('')}</div>`);
+}
+
+/* ---------- 창 ---------- */
+let lastFocus=null;
+function openModal(html){if($('overlay').hidden)lastFocus=document.activeElement;$('mBody').innerHTML=html;$('overlay').hidden=false;$('closeBtn').focus();}
+function closeModal(){$('overlay').hidden=true;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
+function resetBuild(){state.tab=0;state.glass=null;state.base=null;state.ings=new Set();state.tech=null;$('techFx').hidden=true;renderAll();}
+
+/* ---------- 이벤트 ---------- */
+$('opts').addEventListener('click',ev=>{
+  const t=ev.target.closest('.tile');if(!t)return;
+  const id=t.dataset.id, key=TABS[state.tab].key;
+  if(key==='glass'){state.glass=id;renderStage();}
+  else if(key==='base'){
+    if(state.base===id){state.base=null;updateLiquid();renderInList();}
+    else{const had=state.base;state.base=id;renderInList();if(had)updateLiquid();fly(t,ICON[id],updateLiquid);}
+  }
+  else if(key==='ings'){
+    if(state.ings.has(id)){state.ings.delete(id);updateLiquid();renderInList();}
+    else{state.ings.add(id);renderInList();fly(t,ICON[id],updateLiquid);}
+  }
+  else if(key==='tech'){
+    if(state.tech===id){state.tech=null;$('techFx').hidden=true;}
+    else{state.tech=id;playTech(id);}
+    renderInList();
+  }
+  document.querySelectorAll('#opts .tile').forEach(b=>b.setAttribute('aria-pressed',isOn(key,b.dataset.id)));
+  renderTabs();renderFinish();
+});
+$('tabs').addEventListener('click',ev=>{const b=ev.target.closest('button[data-tab]');if(!b)return;state.tab=+b.dataset.tab;renderTabs();renderOptions();});
+$('finishBtn').addEventListener('click',finish);
+$('resetBtn').addEventListener('click',resetBuild);
+$('recipesBtn').addEventListener('click',showRecipes);
+$('closeBtn').addEventListener('click',closeModal);
+$('overlay').addEventListener('click',ev=>{
+  if(ev.target===$('overlay'))return closeModal();
+  const a=ev.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act;
+  if(act==='fix')closeModal();
+  if(act==='new'){closeModal();resetBuild();}
+  if(act==='all')showRecipes();
+  if(act==='card'){const r=RECIPES.find(x=>x.id===a.dataset.id);openModal(`<div class="modal-head"><h2 id="mTitle">${r.name} 레시피</h2></div><div style="margin-top:12px">${cardHTML(r)}</div><div class="res-btns"><button class="btn primary big" type="button" data-act="fix">바꿔 보기</button><button class="btn big" type="button" data-act="new">새로 만들기</button></div>`);}
+});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('overlay').hidden)closeModal();});
+
+renderAll();
+</script>
+
+</body></html>
