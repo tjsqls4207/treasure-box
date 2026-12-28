@@ -1,0 +1,565 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>불꽃반응 가상 실험실</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gowun+Dodum&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* Layout: 한 화면 실험실 — 왼쪽 실험 기록장 · 가운데 밤하늘 캔버스(알코올램프) · 오른쪽 원소 카드 · 아래 시약병 선반 */
+:root{
+  --sky-deep:#060a1c; --panel:rgba(18,27,61,.74); --line:rgba(170,190,255,.16);
+  --ink:#eef1ff; --muted:#9ba5cc; --gold:#ffcf6e; --gold-ink:#1b1505;
+  --ok:#5fe0a0; --bad:#ff7a8a; --paper:#f4f1e6; --paper-ink:#1d2233; --paper-muted:#4b5268;
+  --f-display:"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-body:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:radial-gradient(120% 80% at 50% 0%,#101a42 0%,var(--sky-deep) 60%) var(--sky-deep);color:var(--ink);font-family:var(--f-body);font-size:16px}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+
+.app{height:100%;display:grid;gap:12px;
+  grid-template-columns:220px minmax(0,1fr) 300px;
+  grid-template-rows:auto minmax(320px,1fr) auto auto;
+  grid-template-areas:"head head head" "log sky info" "bench bench bench" "foot foot foot";
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px}
+
+header{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.brand h1{font-family:var(--f-display);font-weight:400;font-size:clamp(1.5rem,2.6vw,2.1rem);margin:0;text-wrap:balance}
+.brand p{margin:2px 0 0;color:var(--muted);font-size:.95rem}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tab{border:0;background:transparent;color:var(--muted);font-family:var(--f-display);font-size:1.2rem;padding:8px 20px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--gold);color:var(--gold-ink)}
+.btn{font-family:var(--f-display);font-size:1.08rem;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn.primary{background:var(--gold);color:var(--gold-ink);border-color:transparent}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto;min-height:0;min-width:0}
+.panel h2{font-family:var(--f-display);font-weight:400;font-size:1.35rem;margin:0}
+.eyebrow{font-size:.78rem;letter-spacing:.08em;color:var(--muted);margin:0 0 4px}
+
+/* 기록장 */
+.log{grid-area:log}
+.log .head{display:flex;justify-content:space-between;align-items:baseline}
+.count{font-family:var(--f-mono);color:var(--gold);font-variant-numeric:tabular-nums}
+.log ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.log li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.035)}
+.dot{width:14px;height:14px;border-radius:50%;border:2px dashed rgba(155,165,204,.6)}
+.log li.done .dot{border:0;background:var(--c);box-shadow:0 0 10px var(--c)}
+.log li .nm{display:flex;flex-direction:column;gap:1px;min-width:0;word-break:keep-all}
+.log li .nm b{font-weight:400;font-size:1rem;white-space:nowrap}
+.log li .nm b span{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);margin-left:4px}
+.log li .nm small{font-size:.8rem;color:var(--muted)}
+.log li.done .nm small{color:var(--c)}
+.log li .chk{font-family:var(--f-mono);font-size:1.1rem;color:var(--muted)}
+.log li.done .chk{color:var(--gold)}
+.badge{margin-top:12px;padding:12px;border-radius:12px;background:linear-gradient(135deg,#ffd77a,#ff8a5c);color:var(--gold-ink);font-family:var(--f-display);font-size:1.35rem;text-align:center}
+.badge small{display:block;font-family:var(--f-body);font-size:.85rem}
+.linkbtn{margin-top:12px;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:.85rem;padding:0}
+
+/* 하늘 */
+.sky{grid-area:sky;position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--line);min-height:320px;background:#070b1f}
+.sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.callout{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.92);width:max-content;max-width:92%;text-align:center;
+  font-family:var(--f-display);font-size:clamp(1.6rem,4.2vw,3.2rem);line-height:1.15;opacity:0;pointer-events:none;
+  transition:opacity .35s,transform .35s;text-shadow:0 0 22px currentColor,0 2px 2px rgba(0,0,0,.6)}
+.callout.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.quizbar{background:rgba(255,207,110,.07);border:1px solid rgba(255,207,110,.35);border-radius:12px;padding:12px;display:grid;gap:8px}
+.qmeta{display:flex;justify-content:space-between;gap:10px;font-family:var(--f-display);font-size:1.2rem;font-variant-numeric:tabular-nums}
+.qmeta .score{color:var(--gold)}
+.quizbar p{margin:0;font-size:.95rem;line-height:1.5}
+.qbtns{display:flex;flex-wrap:wrap;gap:8px}
+.fb{font-family:var(--f-display);font-size:1.15rem}
+.fb:empty{display:none}
+.fb.ok{color:var(--ok)} .fb.bad{color:var(--bad)}
+.result{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,7,20,.62);padding:16px}
+.result .box{background:#0e1636;border:1px solid var(--line);border-radius:16px;padding:24px 28px;text-align:center;display:grid;gap:8px;max-width:340px}
+.result h3{font-family:var(--f-display);font-weight:400;font-size:2rem;margin:0}
+.result .big{font-family:var(--f-display);font-size:3.2rem;color:var(--gold);line-height:1}
+.result p{margin:0;color:var(--muted)}
+
+/* 원소 카드 */
+.info{grid-area:info;display:flex;flex-direction:column;gap:14px}
+.card{display:flex;flex-direction:column;gap:14px}
+.el-head{display:flex;gap:14px;align-items:center}
+.symtile{width:76px;height:76px;flex:none;border-radius:14px;display:grid;place-items:center;font-family:var(--f-display);font-size:2.5rem;color:var(--c);border:2px solid var(--c);background:rgba(0,0,0,.25);box-shadow:0 0 28px -8px var(--c)}
+.el-head h2{font-size:1.7rem}
+.el-head p{margin:2px 0 0;color:var(--muted);font-size:.9rem}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;margin:0;align-items:baseline}
+.kv dt{color:var(--muted);font-size:.85rem}
+.kv dd{margin:0;min-width:0}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c);vertical-align:-2px;margin-right:6px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.spec{margin-top:2px}
+.spectrum{position:relative;height:16px;border-radius:4px}
+.spectrum .mark{position:absolute;top:-5px;bottom:-5px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;box-shadow:0 0 6px #fff}
+.spectrum .band{position:absolute;top:-5px;bottom:-5px;border:2px solid #fff;border-radius:3px;box-shadow:0 0 6px #fff}
+.scale{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.7rem;color:var(--muted);margin-top:6px}
+.note{font-size:.85rem;color:var(--muted);margin:6px 0 0}
+.steps{margin:0;padding-left:1.3em;display:grid;gap:8px;line-height:1.5}
+.principle{margin:0;padding-top:12px;border-top:1px solid var(--line);color:var(--muted);font-size:.92rem;line-height:1.6}
+
+/* 시약 선반 */
+.bench{grid-area:bench;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;padding:10px 12px 12px;border-radius:14px;
+  background:linear-gradient(#1b1e29,#101219);border-top:3px solid #2e3344}
+.bench .cap-title{grid-column:1/-1;margin:0;color:var(--muted);font-size:.88rem}
+.bottle{appearance:none;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:2px 0;transition:transform .15s}
+.bottle:hover{transform:translateY(-4px)}
+.bottle .cap{width:40%;height:13px;background:linear-gradient(#454b62,#22263a);border-radius:4px 4px 2px 2px}
+.bottle .glass{width:100%;max-width:124px;padding:9px 8px 11px;border-radius:10px 10px 14px 14px;border:1px solid rgba(255,220,160,.25);
+  background:linear-gradient(90deg,rgba(150,105,50,.55),rgba(105,70,30,.82) 60%,rgba(150,105,50,.5))}
+.bottle .label{display:flex;flex-direction:column;align-items:center;background:var(--paper);color:var(--paper-ink);border-radius:4px;padding:5px 4px 6px}
+.bottle .label b{font-family:var(--f-display);font-weight:400;font-size:2.1rem;line-height:1}
+.bottle .label .nm{font-size:.98rem}
+.bottle .label .salt{font-family:var(--f-mono);font-size:.72rem;color:var(--paper-muted)}
+.bottle.right .glass{box-shadow:0 0 0 3px var(--ok),0 0 22px var(--ok)}
+.bottle.wrong .glass{box-shadow:0 0 0 3px var(--bad)}
+.bottle.wrong{animation:shake .4s}
+@keyframes shake{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+
+footer{grid-area:foot;text-align:center;color:var(--muted);font-size:.82rem}
+
+.app.quiz .log{display:none}
+.app.quiz{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"head head" "sky info" "bench bench" "foot foot"}
+@media (max-width:1100px){.app{grid-template-columns:190px minmax(0,1fr) 260px}.app.quiz{grid-template-columns:minmax(0,1fr) 260px}}
+@media (max-width:900px){
+  .app{height:auto;min-height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:none;
+    grid-template-areas:"head" "sky" "bench" "info" "log" "foot"}
+  .sky{height:58vh;min-height:320px}
+  .bench{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .app.quiz{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "sky" "info" "bench" "foot"}
+}
+@media (prefers-reduced-motion:reduce){.bottle,.callout{transition:none}.bottle.wrong{animation:none}}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <h1>불꽃반응 가상 실험실</h1>
+      <p>시약병을 눌러 원소마다 다른 불꽃 색을 확인해요</p>
+    </div>
+    <div class="controls">
+      <div class="tabs" role="tablist" aria-label="모드 선택">
+        <button class="tab" role="tab" id="tabExp" aria-selected="true">실험 모드</button>
+        <button class="tab" role="tab" id="tabQuiz" aria-selected="false">퀴즈 모드</button>
+      </div>
+      <button class="btn" id="soundBtn" aria-pressed="true">🔊 소리 켜짐</button>
+    </div>
+  </header>
+
+  <aside class="panel log" aria-label="실험 기록장">
+    <div class="head"><h2>실험 기록장</h2><span class="count" id="logCount">0 / 7</span></div>
+    <ul id="logList"></ul>
+    <div class="badge" id="badge" hidden>불꽃반응 마스터!<small>7개 원소를 모두 실험했어요</small></div>
+    <button class="linkbtn" id="logReset">기록 처음부터 다시</button>
+  </aside>
+
+  <div class="sky" id="skyWrap">
+    <canvas id="cv" aria-label="알코올램프와 밤하늘 불꽃놀이"></canvas>
+    <div class="callout" id="callout" aria-live="polite"></div>
+    <div class="result" id="result" hidden>
+      <div class="box">
+        <h3>퀴즈 끝!</h3>
+        <div class="big" id="rScore">0점</div>
+        <p id="rCount">10문제 중 0개 맞혔어요</p>
+        <p id="rMsg"></p>
+        <button class="btn primary" id="qRestart">다시 하기</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel info">
+    <div class="quizbar" id="quizbar" hidden>
+      <div class="qmeta"><span id="qNum">문제 1 / 10</span><span class="score" id="qScore">0점</span></div>
+      <p id="qText">불꽃 색을 보고 시약병에서 정답을 눌러요.</p>
+      <div class="qbtns">
+        <button class="btn" id="qReplay">다시 보기</button>
+        <button class="btn" id="qHint">힌트 보기</button>
+        <button class="btn primary" id="qNext" hidden>다음 문제</button>
+      </div>
+      <p class="fb" id="qFb" aria-live="polite"></p>
+    </div>
+    <div class="card" id="card" aria-live="polite"></div>
+  </aside>
+
+  <section class="bench" id="bench" aria-label="시약 선반">
+    <p class="cap-title" id="benchCap">시약 선반 · 원소를 누르면 실험이 시작돼요</p>
+  </section>
+
+  <footer>실제 실험은 반드시 선생님과 함께, 보안경을 쓰고 해요.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $=s=>document.querySelector(s);
+const rand=(a,b)=>a+Math.random()*(b-a);
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function hexRgb(h){const n=parseInt(h.slice(1),16);return [n>>16&255,n>>8&255,n&255]}
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const PRINCIPLE="불꽃의 열을 받은 전자가 들뜬 상태(에너지가 높아진 상태)가 되었다가 원래 자리로 돌아오면서 빛을 내요. 원소마다 이 빛의 색이 달라요.";
+
+const ELS=[
+ {sym:"Li",name:"리튬",color:"빨간색",hex:"#E0193C",wl:[671],wlText:"671 nm",salt:"LiCl",saltKo:"염화리튬",powder:"#eeeeee",shape:"sphere",shapeKo:"둥근 구",
+  life:"휴대폰 배터리(리튬이온 전지)에 들어 있어요. 빨간 불꽃놀이에도 쓰여요.",hint:"선명한 빨간색이에요. 스트론튬보다 조금 밝아요."},
+ {sym:"Na",name:"나트륨",color:"노란색",hex:"#FFC300",wl:[589],wlText:"589 nm",salt:"NaCl",saltKo:"염화나트륨(소금)",powder:"#f5f5f5",shape:"willow",shapeKo:"버드나무",
+  life:"터널의 주황빛 나트륨등에 쓰여요. 소금(NaCl)의 성분이에요.",hint:"진한 노란색이에요. 아주 밝게 빛나요."},
+ {sym:"K",name:"칼륨",color:"보라색",hex:"#B57EDC",wl:[766,404],wlText:"766 nm, 404 nm",salt:"KCl",saltKo:"염화칼륨",powder:"#eeeeee",shape:"ring",shapeKo:"고리",
+  life:"식물 비료의 주성분이고, 바나나 같은 음식에도 들어 있어요.",hint:"연한 보라색이에요.",
+  note:"766 nm는 눈에 잘 안 보이는 빨강 끝이라, 404 nm의 보라색이 더 눈에 띄어요."},
+ {sym:"Ca",name:"칼슘",color:"주황색",hex:"#FF6F3C",wl:[622],wlText:"622 nm",salt:"CaCl₂",saltKo:"염화칼슘",powder:"#f0f0f0",shape:"chrys",shapeKo:"국화",
+  life:"뼈와 달걀껍데기, 분필의 성분이에요. 겨울철 제설제(염화칼슘)로도 써요.",hint:"빨간색보다 주황색에 가까운 벽돌색이에요."},
+ {sym:"Sr",name:"스트론튬",color:"진한 빨간색",hex:"#FF2050",wl:[641,681],range:true,wlText:"641~681 nm",salt:"SrCl₂",saltKo:"염화스트론튬",powder:"#eeeeee",shape:"heart",shapeKo:"하트",
+  life:"빨간 불꽃놀이와 비상 신호탄(조명탄)에 쓰여요.",hint:"리튬보다 더 진한 빨간색이에요."},
+ {sym:"Cu",name:"구리",color:"청록색",hex:"#2ECC9A",wl:[510,525],range:true,wlText:"510~525 nm",salt:"CuCl₂",saltKo:"염화구리",powder:"#55b9a6",shape:"star",shapeKo:"별",
+  life:"초록·파란 불꽃놀이에 쓰여요. 전선과 10원 동전에도 들어 있어요.",hint:"초록과 파랑 사이의 청록색이에요."},
+ {sym:"Ba",name:"바륨",color:"황록색",hex:"#A8E04A",wl:[524,554],wlText:"524 nm, 554 nm",salt:"BaCl₂",saltKo:"염화바륨",powder:"#f0f0f0",shape:"double",shapeKo:"2단 폭발",
+  life:"초록 불꽃놀이에 쓰여요. 위장 엑스레이 검사약(황산바륨)에도 들어 있어요.",hint:"노란빛이 도는 연두색이에요. 구리보다 노랗게 보여요."}
+];
+const BY={}; ELS.forEach(e=>{e.rgb=hexRgb(e.hex);BY[e.sym]=e});
+
+/* ---------- 소리 (Web Audio) ---------- */
+const sfx={ac:null,on:true,noise:null,
+ init(){ if(!this.ac){ try{ const AC=window.AudioContext||window.webkitAudioContext; this.ac=new AC();
+   const len=this.ac.sampleRate*1.6, b=this.ac.createBuffer(1,len,this.ac.sampleRate), d=b.getChannelData(0);
+   for(let i=0;i<len;i++) d[i]=Math.random()*2-1; this.noise=b; }catch(e){ this.ac=null } }
+   if(this.ac&&this.ac.state==="suspended") this.ac.resume().catch(()=>{}); },
+ ok(){return this.on&&this.ac&&this.ac.state==="running"},
+ env(g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+dur)},
+ tone(type,f0,f1,dur,peak,delay=0){ if(!this.ok())return; const a=this.ac,t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();
+   o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);this.env(g,t,peak,dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05)},
+ noiseHit(dur,peak,fType,f0,f1,delay=0){ if(!this.ok())return; const a=this.ac,t=a.currentTime+delay,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+   s.buffer=this.noise;f.type=fType;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1,t+dur);this.env(g,t,peak,dur);
+   s.connect(f).connect(g).connect(a.destination);s.start(t,Math.random()*.3);s.stop(t+dur+.05)},
+ tick(){this.tone("triangle",1300,900,.06,.05)},
+ whistle(){this.tone("sine",520,1500,.85,.04);this.noiseHit(.8,.05,"bandpass",2500,4000)},
+ boom(){this.noiseHit(1.3,.55,"lowpass",1400,140);this.tone("sine",95,35,.5,.5)},
+ crackle(){for(let i=0;i<12;i++)this.noiseHit(.05,.18,"highpass",2500,3500,.15+Math.random()*.8)},
+ ding(){this.tone("sine",660,660,.18,.14);this.tone("sine",990,990,.3,.14,.14)},
+ buzz(){this.tone("sawtooth",170,150,.32,.05)}
+};
+document.addEventListener("pointerdown",()=>sfx.init());
+document.addEventListener("keydown",()=>sfx.init());
+const soundBtn=$("#soundBtn");
+soundBtn.addEventListener("click",()=>{sfx.on=!sfx.on;soundBtn.setAttribute("aria-pressed",String(sfx.on));soundBtn.textContent=sfx.on?"🔊 소리 켜짐":"🔈 소리 꺼짐"});
+
+/* ---------- 캔버스 ---------- */
+const wrap=$("#skyWrap"),cv=$("#cv"),ctx=cv.getContext("2d");
+const skyBuf=document.createElement("canvas"),sctx=skyBuf.getContext("2d");
+let W=1,H=1,DPR=1,S=1,SC=1,G={},stars=[];
+const MAX=REDUCED?1400:3000;
+const IDLE=[120,165,255];
+
+function resize(){
+  const r=wrap.getBoundingClientRect(); W=Math.max(1,r.width); H=Math.max(1,r.height);
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0);
+  S=clamp(Math.min(W/700,H/520),.62,1.15); SC=clamp(Math.min(W,H)/560,.55,1.3);
+  const tableTop=H-Math.max(42,H*.12), lampH=58*S, neckTop=tableTop-lampH-8*S, wickTop=neckTop-7*S, flameH=70*S, bx=W/2;
+  G={bx,tableTop,lampH,neckTop,wickTop,flameH,
+     dish:{x:bx-Math.min(150*S,W*.3),y:tableTop-6*S},
+     rest:{x:bx+Math.min(125*S,W*.24),y:tableTop-82*S},
+     flame:{x:bx+3*S,y:wickTop-flameH*.38}};
+  if(!seq) tip={...G.rest};
+  buildSky();
+}
+function buildSky(){
+  skyBuf.width=cv.width; skyBuf.height=cv.height; sctx.setTransform(DPR,0,0,DPR,0,0);
+  const g=sctx.createLinearGradient(0,0,0,G.tableTop);
+  g.addColorStop(0,"#04071a");g.addColorStop(.6,"#0c1434");g.addColorStop(1,"#1a2150");
+  sctx.fillStyle=g;sctx.fillRect(0,0,W,G.tableTop);
+  for(let i=0;i<260;i++){sctx.fillStyle=`rgba(210,220,255,${rand(.05,.25)})`;sctx.fillRect(rand(0,W),rand(0,G.tableTop*.85),1,1)}
+  const t=sctx.createLinearGradient(0,G.tableTop,0,H);
+  t.addColorStop(0,"#262a38");t.addColorStop(.08,"#171a24");t.addColorStop(1,"#0d0f15");
+  sctx.fillStyle=t;sctx.fillRect(0,G.tableTop,W,H-G.tableTop);
+  sctx.fillStyle="rgba(200,215,255,.18)";sctx.fillRect(0,G.tableTop,W,1);
+  const n=clamp(Math.round(W*H/5000),40,180); stars=[];
+  for(let i=0;i<n;i++) stars.push({x:rand(0,W),y:rand(0,G.tableTop*.8),r:Math.random()<.15?2:1.3,ph:rand(0,6.28),sp:rand(.001,.003)});
+}
+new ResizeObserver(resize).observe(wrap);
+
+/* ---------- 파티클 ---------- */
+let parts=[],rockets=[];
+function reserve(n){const over=parts.length+n-MAX; if(over>0) parts.splice(0,over)}
+function P(x,y,vx,vy,c,o={}){return {x,y,vx,vy,c,age:0,life:o.life||rand(70,95),drag:o.drag??.975,grav:o.grav??.045,size:o.size||1.9*SC,
+  tl:o.tl??7,tr:[],sparkle:!!o.sparkle,child:!!o.child,white:o.white??.35}}
+function mixW(c,k){return [c[0]+(255-c[0])*k|0,c[1]+(255-c[1])*k|0,c[2]+(255-c[2])*k|0]}
+
+function burst(x,y,el,shape){
+  const c=el.rgb, sp=4.3*SC, k=REDUCED?.5:1, add=[];
+  if(shape==="sphere"){const n=110*k;for(let i=0;i<n;i++){const z=rand(-1,1),a=rand(0,6.283),r=Math.sqrt(1-z*z),s=sp*rand(.85,1.02);add.push(P(x,y,r*Math.cos(a)*s,r*Math.sin(a)*s,c))}}
+  else if(shape==="willow"){const n=95*k;for(let i=0;i<n;i++){const z=rand(-1,1),a=rand(0,6.283),r=Math.sqrt(1-z*z),s=sp*.85*rand(.8,1);
+    add.push(P(x,y,r*Math.cos(a)*s,r*Math.sin(a)*s,c,{drag:.986,grav:.03,life:rand(130,170),tl:16,size:1.6*SC,white:.15}))}}
+  else if(shape==="ring"){const n=84*k,tilt=rand(0,3.14),sq=.5,ct=Math.cos(tilt),st=Math.sin(tilt);
+    for(let i=0;i<n;i++){const a=i/n*6.283,ux=Math.cos(a),uy=Math.sin(a)*sq,s=sp*.95;add.push(P(x,y,(ux*ct-uy*st)*s,(ux*st+uy*ct)*s,c,{drag:.97,life:rand(80,95)}))}
+    for(let i=0;i<30*k;i++){const a=rand(0,6.283),s=sp*rand(.15,.35);add.push(P(x,y,Math.cos(a)*s,Math.sin(a)*s,mixW(c,.5),{life:rand(40,60),tl:3,size:1.3*SC}))}}
+  else if(shape==="chrys"){const n=150*k;for(let i=0;i<n;i++){const a=rand(0,6.283),s=sp*rand(.94,1.04);add.push(P(x,y,Math.cos(a)*s,Math.sin(a)*s,c,{life:rand(85,100),tl:10}))}}
+  else if(shape==="heart"){const n=100*k;for(let i=0;i<n;i++){const t=i/n*6.283,hx=16*Math.pow(Math.sin(t),3),
+    hy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));add.push(P(x,y,hx/16*sp,hy/16*sp,c,{drag:.968,grav:.016,life:rand(85,95)}))}}
+  else if(shape==="star"){const n=110*k,V=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?.42:1;V.push([Math.cos(a)*r,Math.sin(a)*r])}
+    const per=Math.max(4,Math.round(n/10));for(let e=0;e<10;e++){const A=V[e],B=V[(e+1)%10];for(let j=0;j<per;j++){const u=j/per,px=lerp(A[0],B[0],u),py=lerp(A[1],B[1],u);
+      add.push(P(x,y,px*sp,py*sp,c,{drag:.966,grav:.018,life:rand(85,95)}))}}}
+  else if(shape==="double"){const n=70*k;for(let i=0;i<n;i++){const z=rand(-1,1),a=rand(0,6.283),r=Math.sqrt(1-z*z),s=sp*.75*rand(.85,1);
+    add.push(P(x,y,r*Math.cos(a)*s,r*Math.sin(a)*s,c,{life:rand(45,58),child:true}))} sfx.crackle()}
+  reserve(add.length); parts.push(...add);
+}
+function spawnChildren(p){const n=REDUCED?3:6,add=[];for(let i=0;i<n;i++){const a=rand(0,6.283),s=rand(.5,1.8)*SC;
+  add.push(P(p.x,p.y,Math.cos(a)*s,Math.sin(a)*s,mixW(p.c,.35),{life:rand(30,45),sparkle:true,tl:2,size:1.4*SC,grav:.03}))} reserve(add.length);parts.push(...add)}
+
+function launchRocket(el,o={}){
+  const sx=G.bx, sy=G.wickTop-G.flameH*.7;
+  const ty=clamp(H*rand(.18,.32),40,G.tableTop-140*S);
+  rockets.push({sx,sy,x:sx,y:sy,tx:clamp(sx+rand(-.28,.28)*W,60,W-60),ty,t:0,dur:55,el,shape:o.shape||el.shape,
+    label:o.label,onBurst:o.onBurst});
+  sfx.whistle();
+}
+
+/* ---------- 실험 동작 ---------- */
+let tip={x:0,y:0}, seq=null, flameMix=0, flameEl=null, dishPowder=null, dishLabel="", tipPowder=null;
+function runSeq(el,quiz){
+  seq={el,quiz,t0:performance.now(),from:{...tip},launched:false};
+  dishPowder=quiz?"#c3c7d3":el.powder; dishLabel=quiz?"? (이름 비밀)":el.salt+" "+el.saltKo; tipPowder=null;
+  sfx.tick();
+}
+function updateSeq(now,dt){
+  if(!seq){ flameMix=Math.max(0,flameMix-.04*dt); tip.x+= (G.rest.x-tip.x)*.15; tip.y+=(G.rest.y-tip.y)*.15; return }
+  const e=now-seq.t0, d=G.dish, f=G.flame, R=G.rest;
+  const above={x:d.x+4*S,y:d.y-44*S}, inn={x:d.x+4*S,y:d.y-3*S};
+  const seg=(t0,t1,A,B,arc=0)=>{const u=ease(clamp((e-t0)/(t1-t0),0,1));return {x:lerp(A.x,B.x,u),y:lerp(A.y,B.y,u)-arc*Math.sin(Math.PI*u)}};
+  if(e<350) tip=seg(0,350,seq.from,above);
+  else if(e<550) tip=seg(350,550,above,inn);
+  else if(e<750){tip={...inn}; if(!tipPowder) tipPowder=dishPowder}
+  else if(e<1300) tip=seg(750,1300,inn,f,60*S);
+  else if(e<3300) tip={...f};
+  else tip=seg(3300,3900,f,R,30*S);
+  flameEl=seq.el;
+  if(e>=1300&&e<3300){ flameMix=Math.min(1,flameMix+.09*dt); if(e>1500) tipPowder=null;
+    if(Math.random()<.6*dt){reserve(1);parts.push(P(tip.x+rand(-3,3),tip.y-4,rand(-.3,.3),-rand(.6,1.6),seq.el.rgb,{life:rand(22,38),grav:-.01,drag:.96,tl:3,size:1.3*SC}))} }
+  else if(e>=3300) flameMix=Math.max(0,flameMix-.05*dt);
+  if(e>=2300&&!seq.launched){seq.launched=true; const s=seq; onLaunch(s)}
+  if(e>3900) seq=null;
+}
+
+/* ---------- 그리기 ---------- */
+function flamePath(x,y,w,h,sw){ctx.beginPath();ctx.moveTo(x-w,y);
+  ctx.bezierCurveTo(x-w*1.25,y-h*.45,x-w*.35+sw,y-h*.8,x+sw,y-h);
+  ctx.bezierCurveTo(x+w*.35+sw,y-h*.8,x+w*1.25,y-h*.45,x+w,y);
+  ctx.quadraticCurveTo(x,y+w*.9,x-w,y);ctx.closePath()}
+function drawLamp(){
+  const {bx,tableTop:ty,lampH:h,neckTop}=G, w=46*S;
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(bx-w,ty);ctx.bezierCurveTo(bx-w*1.18,ty-h*.75,bx-w*.45,ty-h,bx-10*S,ty-h);
+  ctx.lineTo(bx+10*S,ty-h);ctx.bezierCurveTo(bx+w*.45,ty-h,bx+w*1.18,ty-h*.75,bx+w,ty);ctx.closePath();
+  ctx.fillStyle="rgba(170,200,255,.10)";ctx.fill();
+  ctx.save();ctx.clip();ctx.fillStyle="rgba(110,160,255,.26)";ctx.fillRect(bx-w*1.3,ty-h*.42,w*2.6,h*.42);ctx.restore();
+  ctx.lineWidth=1.5;ctx.strokeStyle="rgba(205,222,255,.5)";ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.18)";ctx.fillRect(bx-w*.62,ty-h*.72,3*S,h*.45);
+  const cg=ctx.createLinearGradient(bx-12*S,0,bx+12*S,0);cg.addColorStop(0,"#5c6377");cg.addColorStop(.5,"#c9ceda");cg.addColorStop(1,"#5c6377");
+  ctx.fillStyle=cg;ctx.fillRect(bx-12*S,neckTop,24*S,ty-h-neckTop+2*S);
+  ctx.fillStyle="#efe8d6";ctx.fillRect(bx-2.5*S,G.wickTop,5*S,neckTop-G.wickTop);
+  ctx.restore();
+}
+function drawDish(){
+  const d=G.dish; ctx.save();
+  ctx.beginPath();ctx.ellipse(d.x,d.y,36*S,8*S,0,0,Math.PI*2);ctx.fillStyle="rgba(190,210,255,.14)";ctx.fill();
+  ctx.strokeStyle="rgba(205,222,255,.45)";ctx.lineWidth=1.2;ctx.stroke();
+  if(dishPowder){ctx.beginPath();ctx.ellipse(d.x,d.y-2*S,17*S,5*S,0,0,Math.PI*2);ctx.fillStyle=dishPowder;ctx.fill()}
+  ctx.fillStyle="#9ba5cc";ctx.textAlign="center";ctx.font=`${Math.round(12*S+2)}px "Gowun Dodum", sans-serif`;
+  ctx.fillText(dishLabel||"시약 접시",d.x,G.tableTop+20*S);
+  ctx.restore();
+}
+function drawWire(){
+  const t=tip,a={x:t.x+72*S,y:t.y+46*S},b={x:a.x+58*S,y:a.y+36*S};
+  ctx.save();ctx.lineCap="round";
+  ctx.strokeStyle="#c7ccd8";ctx.lineWidth=2*S;ctx.beginPath();ctx.moveTo(t.x,t.y);ctx.lineTo(a.x,a.y);ctx.stroke();
+  ctx.strokeStyle="#7a6146";ctx.lineWidth=7*S;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+  ctx.beginPath();ctx.arc(t.x,t.y,3.2*S,0,Math.PI*2);ctx.lineWidth=1.6*S;ctx.strokeStyle="#c7ccd8";ctx.stroke();
+  if(tipPowder){ctx.beginPath();ctx.arc(t.x,t.y,3.6*S,0,Math.PI*2);ctx.fillStyle=tipPowder;ctx.fill()}
+  if(flameMix>.2&&seq&&seq.launched!==undefined){const c=flameEl?flameEl.rgb:IDLE;ctx.globalCompositeOperation="lighter";
+    ctx.beginPath();ctx.arc(t.x,t.y,5*S,0,Math.PI*2);ctx.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${.6*flameMix})`;ctx.fill()}
+  ctx.restore();
+}
+function flameColor(){const c=flameEl?flameEl.rgb:IDLE;return [lerp(IDLE[0],c[0],flameMix)|0,lerp(IDLE[1],c[1],flameMix)|0,lerp(IDLE[2],c[2],flameMix)|0]}
+function drawGlow(now){
+  const c=flameColor(),x=G.bx,y=G.wickTop-G.flameH*.4,r=G.flameH*(2.2+2.5*flameMix);
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${c},${.16+.22*flameMix})`);g.addColorStop(1,`rgba(${c},0)`);
+  ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+}
+function drawFlame(now){
+  const c=flameColor(),x=G.bx,y=G.wickTop+2*S;
+  const h=G.flameH*(1+.06*Math.sin(now*.012)+.04*Math.sin(now*.027))*(1+.28*flameMix), w=12*S*(1+.35*flameMix), sw=3.5*S*Math.sin(now*.008);
+  ctx.save();ctx.globalCompositeOperation="lighter";
+  flamePath(x,y,w,h,sw);let g=ctx.createRadialGradient(x,y-h*.3,0,x,y-h*.3,h*.85);
+  g.addColorStop(0,`rgba(${c},.95)`);g.addColorStop(.55,`rgba(${c},.55)`);g.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=g;ctx.fill();
+  flamePath(x,y,w*.5,h*.45,sw*.4);g=ctx.createRadialGradient(x,y-h*.15,0,x,y-h*.15,h*.4);
+  g.addColorStop(0,`rgba(215,230,255,${.75-.35*flameMix})`);g.addColorStop(1,"rgba(150,190,255,0)");ctx.fillStyle=g;ctx.fill();
+  ctx.restore();
+}
+
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(3,(now-last)/16.667); last=now;
+  updateSeq(now,dt);
+  // rockets
+  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;const u=Math.min(1,r.t/r.dur),e=1-Math.pow(1-u,2);
+    r.x=lerp(r.sx,r.tx,e)+Math.sin(r.t*.5)*1.2;r.y=lerp(r.sy,r.ty,e);
+    if(Math.random()<.9){reserve(1);parts.push(P(r.x,r.y,rand(-.3,.3),rand(.2,.9),[255,205,140],{life:rand(18,28),tl:2,size:1.3*SC,grav:.02}))}
+    if(u>=1){rockets.splice(i,1);burst(r.x,r.y,r.el,r.shape);sfx.boom();
+      if(r.label) callout(r.label.text,r.label.color); if(r.onBurst) r.onBurst()}}
+  // particles
+  let j=0;const born=[];
+  for(let i=0;i<parts.length;i++){const p=parts[i];p.age+=dt;
+    if(p.age>=p.life){if(p.child)born.push(p);continue}
+    const dr=Math.pow(p.drag,dt);p.vx*=dr;p.vy=p.vy*dr+p.grav*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
+    p.tr.push(p.x,p.y);if(p.tr.length>p.tl*2)p.tr.splice(0,2);parts[j++]=p}
+  parts.length=j; born.forEach(spawnChildren);
+
+  ctx.globalCompositeOperation="source-over";
+  ctx.drawImage(skyBuf,0,0,W,H);
+  for(const s of stars){ctx.fillStyle=`rgba(225,232,255,${.3+.3*Math.sin(now*s.sp+s.ph)})`;ctx.fillRect(s.x,s.y,s.r,s.r)}
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,G.tableTop);ctx.clip();ctx.globalCompositeOperation="lighter";
+  drawGlow(now);
+  ctx.lineCap="round";
+  for(const p of parts){const a=Math.pow(Math.max(0,1-p.age/p.life),1.3);if(a<=0)continue;const c=p.c;
+    if(p.tr.length>3){ctx.strokeStyle=`rgba(${c[0]},${c[1]},${c[2]},${a*.55})`;ctx.lineWidth=p.size;ctx.beginPath();ctx.moveTo(p.tr[0],p.tr[1]);
+      for(let k=2;k<p.tr.length;k+=2)ctx.lineTo(p.tr[k],p.tr[k+1]);ctx.stroke()}
+    if(p.sparkle&&Math.random()<.45)continue;
+    const h=mixW(c,p.white),z=p.size*1.6;ctx.fillStyle=`rgba(${h[0]},${h[1]},${h[2]},${a})`;ctx.fillRect(p.x-z/2,p.y-z/2,z,z)}
+  for(const r of rockets){ctx.fillStyle="rgba(255,235,200,.95)";ctx.fillRect(r.x-2,r.y-2,4,4)}
+  ctx.restore();
+  drawLamp();drawDish();drawWire();drawFlame(now);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 화면 문구 ---------- */
+const co=$("#callout");let coTimer=0;
+function callout(text,color){co.textContent=text;co.style.color=color||"#ffffff";co.classList.add("show");clearTimeout(coTimer);coTimer=setTimeout(()=>co.classList.remove("show"),2400)}
+
+/* ---------- 원소 카드 ---------- */
+function wl2rgb(w){let r=0,g=0,b=0;
+  if(w<440){r=-(w-440)/60;b=1}else if(w<490){g=(w-440)/50;b=1}else if(w<510){g=1;b=-(w-510)/20}
+  else if(w<580){r=(w-510)/70;g=1}else if(w<645){r=1;g=-(w-645)/65}else r=1;
+  let f=1;if(w<420)f=.3+.7*(w-380)/40;else if(w>700)f=.3+.7*(780-w)/80;
+  return [r,g,b].map(v=>Math.round(255*Math.pow(Math.max(0,v)*f,.8)))}
+const SPEC=(()=>{const s=[];for(let w=380;w<=780;w+=20){const c=wl2rgb(w);s.push(`rgb(${c}) ${((w-380)/4).toFixed(1)}%`)}return `linear-gradient(90deg,${s.join(",")})`})();
+const pct=w=>((w-380)/400*100).toFixed(1)+"%";
+const info=$("#card");
+function cardDefault(){info.innerHTML=`<div><p class="eyebrow">실험 방법</p><h2>불꽃반응 실험 3단계</h2></div>
+  <ol class="steps"><li>아래 선반에서 <b>시약병</b>을 눌러요.</li><li>백금선에 시약을 묻혀 <b>알코올램프 불꽃</b>에 넣어요.</li><li>불꽃 색을 보고, 같은 색 <b>불꽃놀이</b>를 감상해요.</li></ol>
+  <p class="note">원소는 모두 7개예요. 기록장을 다 채우면 배지를 받아요.</p>
+  <p class="principle">${PRINCIPLE}</p>`}
+function cardQuiz(){info.innerHTML=`<div><p class="eyebrow">퀴즈 모드</p><h2>색만 보고 맞혀요</h2></div>
+  <ol class="steps"><li>불꽃놀이 색을 잘 봐요. 퀴즈에서는 <b>모양이 모두 같아요</b>.</li><li>헷갈리면 <b>다시 보기</b>를 눌러요.</li><li>힌트를 보면 정답 점수가 10점에서 <b>5점</b>이 돼요.</li></ol>
+  <p class="principle">${PRINCIPLE}</p>`}
+function card(el){
+  const marks=el.range?`<span class="band" style="left:${pct(el.wl[0])};width:calc(${pct(el.wl[1])} - ${pct(el.wl[0])})"></span>`
+    :el.wl.map(w=>`<span class="mark" style="left:${pct(w)}"></span>`).join("");
+  info.innerHTML=`<div class="el-head" style="--c:${el.hex}"><div class="symtile">${el.sym}</div>
+    <div><p class="eyebrow">원소 카드</p><h2>${el.name}</h2><p>불꽃 모양: ${el.shapeKo}</p></div></div>
+    <dl class="kv" style="--c:${el.hex}">
+      <dt>불꽃색</dt><dd><span class="sw"></span>${el.color}</dd>
+      <dt>실험 시약</dt><dd><span class="mono">${el.salt}</span> ${el.saltKo}</dd>
+      <dt>대표 파장</dt><dd class="mono">${el.wlText}</dd>
+    </dl>
+    <div class="spec" aria-label="빛의 색 띠에서 위치"><div class="spectrum" style="background:${SPEC}">${marks}</div>
+      <div class="scale"><span>380 nm 보라</span><span>580 노랑</span><span>780 nm 빨강</span></div>
+      ${el.note?`<p class="note">${el.note}</p>`:""}</div>
+    <div><p class="eyebrow">생활 속 예시</p><p style="margin:0;line-height:1.55">${el.life}</p></div>
+    <p class="principle">${PRINCIPLE}</p>`;
+}
+
+/* ---------- 기록장 ---------- */
+const done=new Set();let mastered=false;
+const logList=$("#logList");
+function renderLog(){
+  logList.innerHTML=ELS.map(e=>`<li class="${done.has(e.sym)?"done":""}" style="--c:${e.hex}"><span class="dot"></span><span class="nm"><b>${e.name}<span>${e.sym}</span></b><small>${done.has(e.sym)?e.color+" 불꽃":"아직 안 했어요"}</small></span><span class="chk">${done.has(e.sym)?"✓":""}</span></li>`).join("");
+  $("#logCount").textContent=`${done.size} / 7`; $("#badge").hidden=!mastered;
+}
+function markLog(el){
+  done.add(el.sym);
+  if(done.size===7&&!mastered){mastered=true;setTimeout(finale,1400)}
+  renderLog();
+}
+function finale(){
+  ELS.forEach((e,i)=>setTimeout(()=>launchRocket(e,{}),i*380));
+  setTimeout(()=>callout("불꽃반응 마스터!","#ffcf6e"),1300);
+}
+$("#logReset").addEventListener("click",()=>{done.clear();mastered=false;renderLog()});
+
+/* ---------- 시약 선반 ---------- */
+const bench=$("#bench");
+ELS.forEach(e=>{const b=document.createElement("button");b.className="bottle";b.dataset.sym=e.sym;b.setAttribute("aria-label",`${e.name}(${e.sym}) 시약`);
+  b.innerHTML=`<span class="cap"></span><span class="glass"><span class="label"><b>${e.sym}</b><span class="nm">${e.name}</span><span class="salt">${e.salt}</span></span></span>`;
+  b.addEventListener("click",()=>onBottle(e));bench.appendChild(b)});
+const bottleOf=sym=>bench.querySelector(`.bottle[data-sym="${sym}"]`);
+
+/* ---------- 모드 ---------- */
+let mode="exp";
+function onLaunch(s){
+  if(s.quiz){launchRocket(s.el,{shape:"chrys",label:{text:"이 불꽃은 어떤 원소일까요?",color:"#ffffff"}})}
+  else launchRocket(s.el,{label:{text:`${s.el.name}(${s.el.sym}) → ${s.el.color} 불꽃!`,color:s.el.hex},onBurst:()=>{markLog(s.el);setTimeout(()=>{if(mode==="exp")card(s.el)},700)}});
+}
+function onBottle(el){
+  if(mode==="exp"){runSeq(el,false);return}
+  answer(el);
+}
+function setMode(m){
+  mode=m;document.querySelector(".app").classList.toggle("quiz",m==="quiz");$("#tabExp").setAttribute("aria-selected",String(m==="exp"));$("#tabQuiz").setAttribute("aria-selected",String(m==="quiz"));
+  clearMarks();
+  if(m==="quiz"){$("#benchCap").textContent="시약 선반 · 정답이라고 생각하는 원소를 눌러요";cardQuiz();startQuiz()}
+  else{$("#benchCap").textContent="시약 선반 · 원소를 누르면 실험이 시작돼요";$("#quizbar").hidden=true;$("#result").hidden=true;cardDefault()}
+}
+$("#tabExp").addEventListener("click",()=>setMode("exp"));
+$("#tabQuiz").addEventListener("click",()=>setMode("quiz"));
+
+/* ---------- 퀴즈 ---------- */
+const Q={i:0,score:0,correct:0,order:[],cur:null,answered:false,hinted:false};
+function clearMarks(){bench.querySelectorAll(".bottle").forEach(b=>b.classList.remove("right","wrong"))}
+function makeOrder(){
+  let o;do{const base=ELS.map(e=>e.sym);for(let i=0;i<3;i++)base.push(ELS[Math.floor(Math.random()*7)].sym);
+    for(let i=base.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[base[i],base[j]]=[base[j],base[i]]}o=base}
+  while(o.some((s,i)=>i&&s===o[i-1]));return o}
+function startQuiz(){Object.assign(Q,{i:0,score:0,correct:0,order:makeOrder()});$("#result").hidden=true;$("#quizbar").hidden=false;ask()}
+function ask(){
+  Q.cur=BY[Q.order[Q.i]];Q.answered=false;Q.hinted=false;clearMarks();cardQuiz();
+  $("#qNum").textContent=`문제 ${Q.i+1} / 10`;$("#qScore").textContent=`${Q.score}점`;
+  $("#qText").textContent="불꽃 색을 보고 시약병에서 정답을 눌러요.";
+  const fb=$("#qFb");fb.textContent="";fb.className="fb";
+  $("#qNext").hidden=true;$("#qHint").disabled=false;$("#qReplay").disabled=false;
+  runSeq(Q.cur,true);
+}
+function answer(el){
+  if(Q.answered||!Q.cur)return;Q.answered=true;const c=Q.cur,fb=$("#qFb");
+  if(el.sym===c.sym){const pts=Q.hinted?5:10;Q.score+=pts;Q.correct++;sfx.ding();
+    bottleOf(c.sym).classList.add("right");fb.className="fb ok";fb.textContent=`정답! ${c.name}(${c.sym})은 ${c.color} 불꽃이에요. +${pts}점`;
+    launchRocket(c,{label:{text:"정답!",color:c.hex}});setTimeout(()=>launchRocket(c,{}),450);
+  }else{sfx.buzz();bottleOf(el.sym).classList.add("wrong");bottleOf(c.sym).classList.add("right");
+    fb.className="fb bad";fb.textContent=`아쉬워요. 정답은 ${c.name}(${c.sym}), ${c.color} 불꽃이에요.`;
+    launchRocket(c,{label:{text:`${c.name}(${c.sym}) → ${c.color} 불꽃!`,color:c.hex}});}
+  $("#qScore").textContent=`${Q.score}점`;card(c);
+  $("#qHint").disabled=true;$("#qReplay").disabled=true;
+  const nx=$("#qNext");nx.hidden=false;nx.textContent=Q.i===9?"결과 보기":"다음 문제";nx.focus({preventScroll:true});
+}
+$("#qNext").addEventListener("click",()=>{if(Q.i<9){Q.i++;ask()}else showResult()});
+$("#qReplay").addEventListener("click",()=>{if(Q.cur&&!Q.answered)runSeq(Q.cur,true)});
+$("#qHint").addEventListener("click",()=>{if(!Q.cur||Q.answered)return;Q.hinted=true;const fb=$("#qFb");fb.className="fb";fb.textContent="힌트: "+Q.cur.hint});
+function showResult(){
+  $("#rScore").textContent=`${Q.score}점`;$("#rCount").textContent=`10문제 중 ${Q.correct}개 맞혔어요 (100점 만점)`;
+  $("#rMsg").textContent=Q.correct>=9?"불꽃 색 박사예요!":Q.correct>=6?"잘했어요! 헷갈린 원소만 다시 실험해 봐요.":"실험 모드에서 한 번 더 보고 다시 도전해요.";
+  $("#result").hidden=false;$("#quizbar").hidden=true;
+  if(Q.correct>=6)ELS.slice(0,4).forEach((e,i)=>setTimeout(()=>launchRocket(e,{}),i*300));
+}
+$("#qRestart").addEventListener("click",startQuiz);
+
+/* ---------- 시작 ---------- */
+renderLog();cardDefault();resize();requestAnimationFrame(t=>{last=t;frame(t)});
+})();
+</script>
+
+</body></html>
